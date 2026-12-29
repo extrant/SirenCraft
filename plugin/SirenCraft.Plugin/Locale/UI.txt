@@ -1,0 +1,136 @@
+Settings|设置|設定|Settings|設定|설정
+Review|复盘|回顧|Review|振り返り|복기
+Language|界面语言|介面語言|Language|表示言語|표시 언어
+Help|打开设置。demo 演示，review 复盘。|開啟設定。demo 示範，review 回顧。|Open settings. Use demo for a simulation or review for the last craft.|設定を開きます。demo でデモ、review で前回の製作を表示します。|설정을 엽니다. demo로 시연을, review로 지난 제작을 확인합니다.
+Auto|自动按技能|自動使用技能|Use actions automatically|自動でアクションを実行|자동으로 기술 사용
+Risk|默认只提示。自动使用技能违反游戏条款，有封号风险。|預設只顯示提示。自動使用技能違反遊戲條款，可能導致帳號停權。|Manual by default. Automatic play violates the game’s terms and risks a ban.|初期設定では提案のみです。自動実行は規約違反で、アカウント停止の恐れがあります。|기본값은 추천만 표시합니다. 자동 사용은 약관 위반으로 계정이 정지될 수 있습니다.
+AutoTip|仅执行本次制作的建议技能，不会开始下一次制作。|僅執行本次製作的建議技能，不會開始下一次製作。|Follows suggestions for this craft. Does not start another craft.|今回の製作で提案したアクションを実行します。次の製作は開始しません。|이번 제작에서 추천 기술을 사용합니다. 다음 제작은 시작하지 않습니다.
+Stopped|已停止。{0}。请手动继续或重新勾选。|已停止。{0}。請手動繼續或重新勾選。|Stopped. {0}. Continue manually or check the box again.|停止しました。{0}。手動で続けるか、再度有効にしてください。|중지됨. {0}. 직접 진행하거나 다시 활성화하세요.
+Show|制作时显示提示窗口|製作時顯示提示視窗|Show suggestions while crafting|製作中に提案を表示|제작 중 추천 창 표시
+Engine|显示分析面板（成功率、走势和步骤）|顯示分析面板（成功率、趨勢和步驟）|Show analysis, trends and action history|分析パネルに達成率・推移・手順を表示|분석 창에 달성 확률, 추이 및 기술 기록 표시
+Demo|看一局演示|觀看示範|Run demo|デモを見る|시연 보기
+Last|复盘上一局|回顧上次製作|Review last craft|前回の製作を振り返る|지난 제작 복기
+Options|显示其他可选技能|顯示其他可選技能|Show alternative actions|他の候補も表示|다른 후보 기술 표시
+Highlight|在热键栏上框出建议的技能|在快捷列標示建議技能|Highlight the suggested action on hotbars|提案したアクションをホットバーで強調|추천 기술을 단축바에 강조 표시
+Warn|能工巧匠图纸不够时提醒|能工巧匠圖紙不足時提醒|Warn when low on Crafter’s Delineations|クラフターの製図用紙が不足したら通知|제작자의 제도용지 부족 시 알림
+Goal|目标|目標|Goal|目標|목표
+Best|自动，必要时降低目标|自動，必要時降低目標|Auto, lower the goal if needed|自動（必要時に目標を下げる）|자동 조정
+Max|只冲最高|只拚最高|Highest tier only|最高ランクのみ|최고 등급만
+Finish|只求完成|只求完成|Completion only|完成を優先|완성 우선
+Specialist|专家技能（消耗能工巧匠图纸）|專家技能（消耗能工巧匠圖紙）|Specialist actions (use delineations)|マイスター専用アクション（製図用紙を消費）|전문장인 기술 (제도용지 소모)
+Always|所有配方|所有配方|All recipes|すべてのレシピ|모든 제작법
+Expert|仅高难配方|僅高難度配方|Expert recipes only|高難易度レシピのみ|고난도 제작법만
+Never|不用|不使用|Never|使用しない|사용 안 함
+NextCraft|目标和专家技能设置从下一次制作生效。|目標和專家技能設定從下次製作生效。|Goal and specialist settings apply to the next craft.|目標とマイスター設定は次の製作から適用されます。|목표와 전문장인 설정은 다음 제작부터 적용됩니다.
+Record|在本机记录制作过程|在本機記錄製作過程|Record crafts locally|製作履歴をこの端末に保存|이 기기에 제작 기록 저장
+Privacy|只在本机统计状态概率和技能耗时，不含角色名。|只在本機統計狀態機率和技能耗時，不含角色名稱。|Tracks conditions and action times locally. No character names.|状態の出現率と所要時間を端末内で集計します。キャラクター名は記録しません。|상태 확률과 기술 소요 시간을 기기에서 집계합니다. 캐릭터 이름은 저장하지 않습니다.
+Count|已记录 {0} 次制作|已記錄 {0} 次製作|Crafts recorded  {0}|記録した製作回数  {0} 回|기록된 제작 횟수  {0}회
+High|90 级及以上普通配方|90 級以上一般配方|Normal recipes Lv. 90+|通常レシピ Lv90以上|일반 제작법 90레벨 이상
+Low|90 级以下普通配方|未滿 90 級的一般配方|Normal recipes below Lv. 90|通常レシピ Lv90未満|일반 제작법 90레벨 미만
+NoPaper|没有能工巧匠图纸，无法使用专家技能|沒有能工巧匠圖紙，無法使用專家技能|No Crafter’s Delineations left for specialist actions.|クラフターの製図用紙がないため、マイスター専用アクションは使えません。|제작자의 제도용지가 없어 전문장인 기술을 사용할 수 없습니다.
+Paper|能工巧匠图纸剩余 {0} 张，最多需要 {1} 张|能工巧匠圖紙剩餘 {0} 張，最多需要 {1} 張|Crafter’s Delineations left  {0} / up to {1} needed|クラフターの製図用紙  残り{0}枚、最大{1}枚必要|제작자의 제도용지 {0}장 보유, 최대 {1}장 필요
+PaperTip|图纸不足仍可制作，但成功率可能降低。|圖紙不足仍可製作，但成功率可能降低。|You can still craft, but your chances may be lower.|製図用紙が足りなくても製作できますが、成功率が下がる場合があります。|제도용지가 부족해도 제작할 수 있지만 성공률이 낮아질 수 있습니다.
+Done|制作结束|製作結束|Craft ended|製作終了|제작 종료
+Busy|计算中…|計算中…|Calculating…|計算中…|계산 중…
+ChanceTime|达标率 {0:P0}　约 {1:0} 秒|達標率 {0:P0}　約 {1:0} 秒|Goal chance {0:P0} · ~{1:0} s|目標達成率 {0:P0}　約{1:0}秒|달성 확률 {0:P0} · 약 {1:0}초
+Seconds|{0:0} 秒|{0:0} 秒|{0:0} s|{0:0}秒|{0:0}초
+Quality|品质|品質|Quality|品質|품질
+Full|满品质|滿品質|Max quality|品質最大|최대 품질
+Required|达到必要品质|達到必要品質|Required quality|必要品質|필요 품질
+Top|最高档|最高級距|Top tier|最高ランク|최고 등급
+Made|做成|完成|Completed|完成|완성
+Partial|做成但未达标|完成但未達標|Below goal|目標未達|목표 미달
+Failed|失败|失敗|Failed|失敗|실패
+NoHistory|还没有制作记录，请先完成一次制作。|還沒有製作記錄，請先完成一次製作。|Complete a craft to review it here.|製作が終わるとここで振り返れます。|제작을 완료하면 여기에서 복기할 수 있습니다.
+Simulation|演示|示範|Demo|デモ|시연
+Step|第 {0} 步|第 {0} 步|Step {0}|手順 {0}|{0}단계
+Steps|{0} 步|{0} 步|{0} steps|{0}手|{0}단계
+Completed|做成，{0} 步，品质 {1} / {2}|製作成功，{0} 步，品質 {1} / {2}|Completed in {0} steps · Quality {1} / {2}|完成　{0}手　品質 {1} / {2}|완성 · {0}단계 · 품질 {1} / {2}
+Broken|制作失败，{0} 步|製作失敗，{0} 步|Failed after {0} steps|製作失敗　{0}手|제작 실패 · {0}단계
+通常|通常|通常|Normal|通常|보통
+高品质|高品质|高品質|Good|高品質|고품질
+最高品质|最高品质|最高品質|Excellent|最高品質|최고품질
+低品质|低品质|低品質|Poor|低品質|저품질
+安定|安定|安定|Centered|安定|안정
+结实|结实|結實|Sturdy|頑丈|견고
+高效|高效|高效|Pliant|高能率|고효율
+大进展|大进展|大進展|Malleable|高進捗|빠른 진행
+长持续|长持续|長持續|Primed|長持続|장기 지속
+好兆头|好兆头|好兆頭|Good Omen|良兆候|길조
+强韧|强韧|強韌|Robust|頑強|완강
+前期|前期|前期|Opening|序盤|초반
+中期|中期|中期|Middle|中盤|중반
+后期|后期|後期|Finish|終盤|후반
+Plan0|先推进大半进展，开始叠内静|先推進大半進展，開始累積內靜|Build progress and start stacking Inner Quiet.|工数を増やし、インナークワイエットを蓄積します。|작업량을 올리며 정신 집중을 쌓습니다.
+Plan1|叠满内静，逐步提升品质|累積滿內靜，逐步提升品質|Maximize Inner Quiet and raise quality.|インナークワイエットを最大まで溜め、品質を上げます。|정신 집중을 최대로 쌓고 품질을 높입니다.
+Plan2|用阔步和比尔格的祝福提升品质，再完成制作|用闊步和比爾格的祝福提升品質，再完成製作|Use Great Strides and Byregot’s Blessing, then finish.|グレートストライドとビエルゴの祝福で品質を上げ、完成させます。|장족의 발전과 비레고의 축복으로 품질을 높인 뒤 완성합니다.
+PhaseTip|按预计用时分为三段，已完成约 {0:P0}。|按預估時間分為三段，已完成約 {0:P0}。|Three equal time estimates. About {0:P0} complete.|予測時間を3等分しています。約{0:P0}経過。|예상 시간을 3등분합니다. 약 {0:P0} 진행했습니다.
+推进展|推进展|推進展|Increase progress|工数を増やす|작업량 증가
+保耐久|保耐久|保留耐久|Preserve durability|耐久を維持|내구도 유지
+冲品质|冲品质|衝品質|Maximize quality|品質を大きく上げる|품질 극대화
+等好球色|等待有利状态|等待有利狀態|Wait for a favorable condition|好条件を待つ|유리한 상태 대기
+回制作力|回复制作力|恢復製作力|Restore CP|CP回復|CP 회복
+推进展并加品质|提升进展和品质|提升進展和品質|Raise progress and quality|工数と品質を上げる|작업량 및 품질 증가
+保成功|保证成功|確保成功|Ensure success|成功を確実にする|성공 보장
+加品质|提升品质|提升品質|Raise quality|品質を上げる|품질 증가
+Waiting|等待结果|等待結果|Waiting for result|結果待ち|결과 대기 중
+Estimate|达标率是求解器的估计值，实际结果可能不同。|達標率為求解器的估計值，實際結果可能不同。|Estimated chances. Actual results may vary.|達成率は推定値です。実際の結果とは異なる場合があります。|달성 확률은 추정치이며 실제 결과와 다를 수 있습니다.
+Tier1|低档|低階|Low|低|하
+Tier2|中档|中階|Mid|中|중
+Tier3|高档|高階|High|高|상
+Tiers|各档|各級距|Tiers|各段階|등급별
+Wait|等状态|等狀態|Wait|状態待ち|상태 대기
+Forecast|若后续均成功且状态为通常，还需 {0} 步，品质 {1}。实际结果随状态变化。|若後續均成功且狀態為通常，還需 {0} 步，品質 {1}。實際結果隨狀態變化。|With all actions successful under Normal conditions, {0} steps remain and quality reaches {1}.|以降すべて通常で成功した場合、残り{0}手で品質は{1}になります。|이후 보통 상태에서 모두 성공하면 {0}단계 후 품질이 {1}이 됩니다.
+Observe|接下来需观察状态，再决定用什么技能。|接下來需觀察狀態，再決定使用什麼技能。|The next action depends on the condition.|次のアクションは状態に応じて選びます。|다음 기술은 상태에 따라 결정됩니다.
+Unknown|未识别|未辨識|Unknown|判定不能|인식 불가
+Action|技能|技能|Action|アクション|기술
+Condition|状态|狀態|Condition|状態|상태
+Chance|达标率|達標率|Chance|達成率|달성률
+Change|变化|變化|Change|変化|변화
+Loss|未使用建议技能「{0}」，预计损失 {1:0.#} 个百分点。|未使用建議技能「{0}」，預估損失 {1:0.#} 個百分點。|Skipping {0} cost an estimated {1:0.#} percentage points.|推奨の「{0}」を使わず、達成率が推定{1:0.#}ポイント低下しました。|추천 기술 ‘{0}’ 미사용으로 달성 확률이 약 {1:0.#}%p 감소했습니다.
+Luck|按建议操作时，达标率的变化来自状态和技能成败。|依建議操作時，達標率的變化來自狀態和技能成敗。|When following suggestions, changes reflect conditions and action outcomes.|提案どおりに進めた場合、変化は状態とアクションの成否によるものです。|추천을 따랐다면 확률 변화는 상태와 기술 성공 여부에 따른 것입니다.
+Stats|{0} 层　{1:N0} 局面　{2:0.0} 毫秒　预判命中 {3} 步|{0} 層　{1:N0} 局面　{2:0.0} 毫秒　預測命中 {3} 步|Depth {0} · {1:N0} states · {2:0.0} ms · {3} predicted|深さ{0}　{1:N0}局面　{2:0.0}ms　先読み的中{3}手|깊이 {0} · {1:N0}개 상태 · {2:0.0}ms · 예측 적중 {3}회
+Predict|预判下一状态|預測下一狀態|Predicting conditions|次の状態を予測中|다음 상태 예측
+配方数据和游戏对不上|配方数据和游戏不符|配方資料與遊戲不符|Recipe data mismatch|レシピデータが一致しません|제작법 데이터 불일치
+配方数据和游戏对不上，建议仅供参考|配方数据和游戏不符，建议仅供参考|配方資料與遊戲不符，建議僅供參考|Recipe data mismatch. Suggestions may be inaccurate.|レシピデータに差異があります。提案は参考程度にしてください。|제작법 데이터가 일치하지 않아 추천이 부정확할 수 있습니다.
+中途接手，专家技能和工匠的绝技当作已用过|中途接手，专家技能和工匠的绝技视为已使用|中途接手，專家技能和工匠的絕技視為已使用|Joined mid-craft. Specialist actions and Trained Perfection are assumed spent.|製作途中のため、マイスター専用アクションと匠の絶技は使用済みとみなします。|제작 도중 시작해 전문장인 기술과 장인의 초절 기술은 사용한 것으로 간주합니다.
+有一步没认出来|有一步未识别|有一步未辨識|Unrecognized step|手順を判定できません|단계 인식 실패
+没有可用的技能|没有可用的技能|沒有可用的技能|No available actions|使用可能なアクションがありません|사용할 수 있는 기술이 없습니다
+需要制作设施状态的配方还没有模拟|暂不支持需要制作设施的配方|暫不支援需要製作設施的配方|Recipes requiring a crafting facility are unsupported.|製作設備が必要なレシピには未対応です。|제작 시설이 필요한 제작법은 지원하지 않습니다.
+人物属性不对|角色属性异常|角色屬性異常|Invalid character attributes|キャラクターの能力値が不正です|캐릭터 능력치 오류
+制作状态不对|制作状态异常|製作狀態異常|Invalid crafting state|製作状態が不正です|제작 상태 오류
+Blocked|无法使用「{0}」|無法使用「{0}」|Cannot use {0}|「{0}」を使用できません|‘{0}’ 사용 불가
+Retry|尝试 {0} 次仍未发动「{1}」|嘗試 {0} 次仍未發動「{1}」|No response after {0} attempts to use {1}|{0}回試行しても「{1}」が発動しません|{0}회 시도했으나 ‘{1}’ 발동 안 됨
+Missing|缺少配方或状态数据|缺少配方或狀態資料|Missing recipe or condition data|レシピまたは状態データがありません|제작법 또는 상태 데이터 누락
+Error|求解出错，请检查制作状态和数据|求解出錯，請檢查製作狀態和資料|Solver error. Check the craft state and data.|計算エラー。製作状態とデータを確認してください。|계산 오류. 제작 상태와 데이터를 확인하세요.
+Expand|展开分析|展開分析|Show analysis|分析を開く|분석 펼치기
+Collapse|收起分析|收起分析|Hide analysis|分析を閉じる|분석 접기
+TimeLeft|剩余|剩餘|Time left|残り|남은 시간
+Display|制作提示|製作提示|Crafting display|製作ガイド|제작 안내
+Strategy|制作策略|製作策略|Crafting strategy|製作方針|제작 전략
+Records|工坊档案|工坊紀錄|Workshop records|製作記録|제작 기록
+Browse|浏览记录|瀏覽紀錄|Browse records|記録を見る|기록 보기
+Clear|清空记录|清空紀錄|Clear records|記録を消去|기록 지우기
+ConfirmClear|将永久删除所有月份的 {0} 条制作记录并重置统计。此操作无法撤销。|將永久刪除所有月份的 {0} 筆製作紀錄並重設統計。此操作無法復原。|Permanently delete all {0} crafts across all months and reset statistics? This cannot be undone.|全月分の製作記録 {0} 件を削除し、統計をリセットします。元に戻せません。|모든 달의 제작 기록 {0}건을 영구 삭제하고 통계를 초기화합니다. 되돌릴 수 없습니다.
+ConfirmDelete|确认删除|確認刪除|Delete permanently|削除する|영구 삭제
+Cancel|取消|取消|Cancel|キャンセル|취소
+ArchiveError|未能清空全部记录。请检查文件权限后重试。|未能清空全部紀錄。請檢查檔案權限後重試。|Could not clear all records. Check file permissions and retry.|全件を削除できませんでした。アクセス権を確認してください。|모든 기록을 삭제하지 못했습니다. 파일 권한을 확인하세요.
+ArchiveEmpty|还没有保存的制作记录|尚無已儲存的製作紀錄|No saved crafts|保存された記録はありません|저장된 제작 기록이 없습니다
+NextState|下一状态|下一狀態|Next condition|次の状態|다음 상태
+Suggested|建议技能|建議技能|Suggested action|推奨アクション|추천 기술
+Manual|手动|手動|Manual|手動|수동
+Automatic|使用过自动按技能|曾使用自動技能|Auto used|自動実行あり|자동 사용
+Interrupted|未完成|未完成|Unfinished|未完成|미완성
+Others|备选|備選|Others|候補|후보
+Mistake|失误|失誤|Mistake|ミス|실수
+Appearance|外观|外觀|Appearance|外観|화면 테마
+Day|日间|日間|Day|昼|주간
+Night|夜间|夜間|Night|夜|야간
+Interval|间隔|間隔|Delay|待機時間|대기 시간
+IntervalTip|上一个技能结束后的等待时间。按住 Ctrl 点击可输入数值。|上一個技能結束後的等待時間。按住 Ctrl 點擊可輸入數值。|Delay after an action finishes. Ctrl-click to enter a value.|アクション終了後の待機時間。Ctrl＋クリックで数値を入力できます。|기술 종료 후 대기 시간입니다. Ctrl 키를 누른 채 클릭하면 값을 입력할 수 있습니다.
+Points|{0} 分|{0} 分|{0} pts|{0}点|{0}점
+Piece|任务第 {0}/{1} 件|任務第 {0}/{1} 件|Mission item {0}/{1}|ミッション製作数 {0}/{1}|임무 제작 수 {0}/{1}
+Mission|任务|任務|Mission|ミッション|임무
+Charges|{0}剩 {1} 次|{0}剩 {1} 次|{0} × {1} left|{0} 残り{1}回|{0} 남은 횟수 {1}회
+Reserved|预留 {0} 次|預留 {0} 次|Save {0} for later|次回以降に{0}回温存|이후 제작에 {0}회 남김
+Gold|金星 {0} 分，已有 {1} 分|金星 {0} 分，已有 {1} 分|Gold target {0} · Current {1}|金評価 {0}点・現在 {1}点|금 등급 {0}점 · 현재 {1}점
