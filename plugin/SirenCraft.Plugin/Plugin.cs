@@ -16,6 +16,8 @@ public sealed class Plugin : IDalamudPlugin
     private readonly ICommandManager _commands;
     private readonly IPluginLog _log;
     private readonly Settings _settings;
+    private readonly Dalamud.Interface.ManagedFontAtlas.IFontHandle _font;
+    private readonly CommandInfo _command;
     private readonly SolveService _service;
     private readonly GameReader _reader;
     private readonly LiveCraft _live;
@@ -26,6 +28,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly Ipc _ipc;
     private readonly WindowSystem _windows = new("SirenCraft");
     private readonly SettingsWindow _settingsWindow;
+    private readonly RecordsWindow _records;
     private readonly ReviewWindow _review;
     private long _quietUntil;
 
@@ -34,15 +37,19 @@ public sealed class Plugin : IDalamudPlugin
         (_pi, _framework, _commands, _log) = (pi, framework, commands, log);
         _settings = pi.GetPluginConfig() as Settings ?? new();
         _service = SolveService.Load(Path.Combine(pi.AssemblyLocation.DirectoryName!, "data"));
+        _font = L.Init(excel, _service.Data, _settings.Language, pi.UiBuilder.FontAtlas);
         _reader = new(gui, condition, objects, player, unlocks, excel, _service.Data, _settings);
         _live = new(_service);
         _recorder = new(Path.Combine(pi.GetPluginConfigDirectory(), "records"), log);
         _recorder.Load(_service.Data);
         _hotbars = new(gui, _service.Data);
-        void Save() => pi.SavePluginConfig(_settings);
+        _command = new CommandInfo((_, what) => Open(what.Trim())) { HelpMessage = L.T("Help") };
+
         var panel = new EnginePanel(textures, excel, _service.Data);
         _review = new(_live, _service, panel);
-        _settingsWindow = new(_settings, _recorder, _auto, _review, Save);
+        _records = new(_recorder, _service.Data);
+        _windows.AddWindow(_records);
+        _settingsWindow = new(_settings, _recorder, _auto, _review, _records, Save);
         _windows.AddWindow(new HintWindow(_live, _settings, gui, panel, _auto, Save));
         _windows.AddWindow(_review);
         _windows.AddWindow(new PrepareWindow(_reader, _settings, gui));
@@ -54,7 +61,7 @@ public sealed class Plugin : IDalamudPlugin
         pi.UiBuilder.Draw += Draw;
         pi.UiBuilder.OpenConfigUi += OpenSettings;
         pi.UiBuilder.OpenMainUi += OpenSettings;
-        commands.AddHandler(Command, new CommandInfo((_, what) => Open(what.Trim())) { HelpMessage = "打开设置；加 演示 看一局演示，加 复盘 看上一局" });
+        commands.AddHandler(Command, _command);
         framework.Update += Tick;
     }
 
@@ -88,13 +95,31 @@ public sealed class Plugin : IDalamudPlugin
 
     private void Draw()
     {
-        _windows.Draw();
+        using (_font.Push()) _windows.Draw();
         if (_settings.HighlightHotbar && _live.Advice is { Ok: true } a) _hotbars.Highlight(a.Action);
+    }
+
+    private void Save()
+    {
+        _command.HelpMessage = L.T("Help");
+        _pi.SavePluginConfig(_settings);
     }
 
     private void Open(string what)
     {
-        if (what is "演示" or "demo") _review.Demonstrate();
+        if (what.StartsWith("lang ", StringComparison.OrdinalIgnoreCase))
+        {
+            var index = Array.IndexOf(L.Codes, what[5..].Trim().ToLowerInvariant());
+            if (index >= 0)
+            {
+                L.Select(index);
+                _settings.Language = index;
+                Save();
+            }
+            _settingsWindow.IsOpen = true;
+        }
+        else if (what is "记录" or "records") _records.Open();
+        else if (what is "演示" or "demo") _review.Demonstrate();
         else if (what is "复盘" or "review") _review.Review();
         else _settingsWindow.Toggle();
     }
@@ -109,6 +134,7 @@ public sealed class Plugin : IDalamudPlugin
         _pi.UiBuilder.OpenConfigUi -= OpenSettings;
         _pi.UiBuilder.OpenMainUi -= OpenSettings;
         _windows.RemoveAllWindows();
+        _font.Dispose();
         _ipc.Dispose();
     }
 }

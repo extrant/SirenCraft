@@ -11,6 +11,7 @@
     <OutputPath>bin\$(Configuration)\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Locale/UI.txt;Locale/Regional.tsv" />
     <ProjectReference Include="..\..\src\SirenCraft.Solver\SirenCraft.Solver.csproj" />
     <Content Include="..\..\data\*.tsv;..\..\data\gearsets.json;..\..\data\version.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\solver\expert.net" LinkBase="data\solver" CopyToOutputDirectory="PreserveNewest" />

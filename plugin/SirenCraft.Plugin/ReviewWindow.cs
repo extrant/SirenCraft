@@ -18,6 +18,8 @@ public sealed class ReviewWindow : Window
     public void Review() => (_demo, IsOpen) = (null, true);
     public void Demonstrate() => (_demo, IsOpen) = (new(_service), true);
 
+    public override void PreDraw() => WindowName = $"SirenCraft {L.T("Review")}###SirenCraftReview";
+
     public override void OnClose() => _demo = null;
 
     /// <summary>推进演示。只在模拟器里算，不碰游戏，也不写记录。</summary>
@@ -26,14 +28,14 @@ public sealed class ReviewWindow : Window
     public override void Draw()
     {
         var game = _demo?.Live.Game ?? (_demo == null ? _live.Game : null);
-        if (game == null) { ImGui.TextUnformatted(_demo != null ? "准备中…" : "还没有做过东西，做完一局再来看"); return; }
-        ImGui.TextUnformatted($"{(_demo != null ? "演示：" : "")}{game.Recipe.Name}");
-        ImGui.SameLine();
+        if (game == null) { ImGui.TextUnformatted(_demo != null ? L.T("Busy") : L.T("NoHistory")); return; }
+        ImGui.TextUnformatted((_demo != null ? L.T("Simulation") + " · " : "") + L.Item(game.Recipe));
+        if (L.Language == 0) ImGui.SameLine();
         ImGui.TextDisabled(game.Outcome switch
         {
-            CraftOutcome.InProgress => $"第 {game.Steps.Count + 1} 步",
-            CraftOutcome.Completed => $"做成，{game.Steps.Count} 步，品质 {game.Quality} / {game.Spec.MaxQuality}",
-            _ => $"没做成，{game.Steps.Count} 步",
+            CraftOutcome.InProgress => L.F("Step", game.Steps.Count + 1),
+            CraftOutcome.Completed => L.F("Completed", game.Steps.Count, game.Quality, game.Spec.MaxQuality),
+            _ => L.F("Broken", game.Steps.Count),
         });
         _panel.Draw(game, _demo is { Live.Spec: not null } ? _demo.Live : null, _demo != null ? 6 : 60);
     }

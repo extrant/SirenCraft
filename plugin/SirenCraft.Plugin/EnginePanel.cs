@@ -19,14 +19,15 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
     private readonly Dictionary<uint, uint?> _icons = [];
 
     private static float Scale => ImGuiHelpers.GlobalScale;
-    private static float Width => 400 * Scale;
+    private static float Width => (L.Language == 2 ? 510 : 440) * Scale;
     private static Vector4 Rgb(uint x) => new((x >> 16 & 255) / 255f, (x >> 8 & 255) / 255f, (x & 255) / 255f, 1);
     private static uint U(Vector4 c) => ImGui.GetColorU32(c);
     private static uint U(Vector4 c, float alpha) => ImGui.GetColorU32(c with { W = alpha });
 
     private static Vector4 ColorOf(Condition c) => Rgb(Labels.ColorOf(c));
-    private static string NameOf(Condition c) => Labels.NameOf(c);
-    private static string GoalOf(Recipe r) => Labels.GoalOf(r);
+    internal static string NameOf(Condition c) => L.T(Labels.NameOf(c));
+
+    private static string GoalOf(Recipe r) => r.RequiredQuality > 0 ? L.T("Required") : r.ScoredByQuality ? L.T("Full") : r.Collectable ? L.T("Top") : r.CanHq ? L.T("Full") : L.T("Made");
 
     /// <summary>画出一个技能图标占的位置，鼠标停上去显示名字。</summary>
     public void Icon(CraftAction a, int job, float size, bool framed = false)
@@ -38,7 +39,7 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
                 : excel.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(id, out var x) ? x.Icon : null;
         if (icon is { } i) ImGui.Image(textures.GetFromGameIcon(new GameIconLookup(i)).GetWrapOrEmpty().Handle, new(size, size)); else ImGui.Dummy(new(size, size));
         if (framed) ImGui.GetWindowDrawList().AddRect(ImGui.GetItemRectMin(), ImGui.GetItemRectMax(), U(Win), 3 * Scale, ImDrawFlags.None, 2 * Scale);
-        if (a != CraftAction.None && ImGui.IsItemHovered()) ImGui.SetTooltip(ActionInfo.Of(a).Name);
+        if (a != CraftAction.None && ImGui.IsItemHovered()) ImGui.SetTooltip(L.Skill(a));
     }
 
     /// <param name="live">正在进行的制作；复盘时为 null</param>
@@ -73,7 +74,7 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
             draw.AddRectFilled(from, from + new Vector2(w, h), U(Back), 3 * Scale);
             if (fill > 0) draw.AddRectFilled(from, from + new Vector2(w * fill, h), U(PhaseColors[i], (int)phase == i ? 1 : 0.55f), 3 * Scale);
             if ((int)phase == i) draw.AddRect(from, from + new Vector2(w, h), U(PhaseColors[i]), 3 * Scale, ImDrawFlags.None, 1.5f * Scale);
-            var name = Phases.Name((Phase)i);
+            var name = L.T(Phases.Name((Phase)i));
             var t = ImGui.CalcTextSize(name);
             var text = from + new Vector2((w - t.X) / 2, (h - t.Y) / 2);
             // 填色盖过一半文字时用深色字，否则用浅色字
@@ -81,11 +82,13 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
         }
         ImGui.Dummy(new(Width, h));
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(string.Join("\n", Enum.GetValues<Phase>().Select(p => $"{Phases.Name(p)}：{Phases.Plan(p)}")) + $"\n\n已完成约 {game.Done:P0}，按预计剩余时间估算，三段各占三分之一。");
-        ImGui.TextColored(PhaseColors[(int)phase], Phases.Name(phase));
+            ImGui.SetTooltip(string.Join("\n", Enum.GetValues<Phase>().Select(p => $"{L.T(Phases.Name(p))} · {L.T($"Plan{(int)p}")}")) + "\n\n" + L.F("PhaseTip", game.Done));
+        ImGui.TextColored(PhaseColors[(int)phase], L.T(Phases.Name(phase)));
         ImGui.SameLine();
-        ImGui.TextUnformatted(Phases.Plan(phase));
-        ImGui.TextDisabled(live.Advice is { Ok: true } a ? $"这一步：{Phases.PurposeOf(a.Action)}" : "这一步：等结果");
+        ImGui.PushTextWrapPos(Width);
+        ImGui.TextUnformatted(L.T($"Plan{(int)phase}"));
+        ImGui.PopTextWrapPos();
+        ImGui.TextDisabled(live.Advice is { Ok: true } a ? L.T(Phases.PurposeOf(a.Action)) : L.T("Waiting"));
     }
 
     /// <summary>满分、做成、做坏三段，相当于引擎的胜、和、负。</summary>
@@ -109,18 +112,18 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
         Part(made - win, Made);
         Part(1 - made, Fail);
         ImGui.Dummy(size);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("求解器估计的把握，不是保证。");
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(L.T("Estimate"));
         Legend(Win, $"{GoalOf(r)} {win:P0}");
-        if (!single) { ImGui.SameLine(); Legend(Made, $"做成但不到顶 {made - win:P0}"); }
+        if (!single) { ImGui.SameLine(); Legend(Made, $"{L.T("Partial")} {made - win:P0}"); }
         ImGui.SameLine();
-        Legend(Fail, $"失败 {1 - made:P0}");
+        Legend(Fail, $"{L.T("Failed")} {1 - made:P0}");
 
         // 收藏品的三档，或只求 HQ 时的几个品质
         if (x.Tiers.Length < 3) return;
-        var names = r.ScoredByQuality ? x.Tiers.Where((t, i) => i < 3 || i == x.Tiers.Length - 1).Select((t, i) => ($"{new[] { 100, 300, 700, 1000 }[i]} 分", t.Chance))
-            : r.Collectable ? x.Tiers.Select((t, i) => (i == 0 ? "低档" : i == x.Tiers.Length - 1 ? "高档" : "中档", t.Chance))
-            : x.Tiers.Where((t, i) => i > 0 && (x.Tiers.Length - 1 - i) % 3 == 0).Select(t => ($"品质 {100.0 * t.Quality / x.Tiers[^1].Quality:0}%", t.Chance));
-        ImGui.TextDisabled("各档　" + string.Join("　", names.Select(n => $"{n.Item1} {n.Chance:P0}")));
+        var names = r.ScoredByQuality ? x.Tiers.Where((t, i) => i < 3 || i == x.Tiers.Length - 1).Select((t, i) => (L.F("Points", new[] { 100, 300, 700, 1000 }[i]), t.Chance))
+            : r.Collectable ? x.Tiers.Select((t, i) => (i == 0 ? L.T("Tier1") : i == x.Tiers.Length - 1 ? L.T("Tier3") : L.T("Tier2"), t.Chance))
+            : x.Tiers.Where((t, i) => i > 0 && (x.Tiers.Length - 1 - i) % 3 == 0).Select(t => ($"{L.T("Quality")} {100.0 * t.Quality / x.Tiers[^1].Quality:0}%", t.Chance));
+        ImGui.TextDisabled(L.T("Tiers") + "  " + string.Join("  ", names.Select(n => $"{n.Item1} {n.Chance:P0}")));
     }
 
     private static void Legend(Vector4 color, string text)
@@ -145,16 +148,17 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
             ImGui.SetCursorPosY(at.Y + (size - ImGui.GetTextLineHeight()) / 2);
             ImGui.TextColored(i == 0 ? Good : Text, $"{line.Chance:P0}");
             ImGui.SetCursorPos(at + new Vector2(46 * Scale, 0));
-            var tail = line.Length > 0 ? $"{line.Length} 步" : line.Waits ? "等球色" : "…";
-            var room = (int)((Width - 46 * Scale - 58 * Scale) / (size + 3 * Scale));
+            var tail = line.Length > 0 ? L.F("Steps", line.Length) : line.Waits ? L.T("Wait") : "…";
+            var tailWidth = Math.Max(54 * Scale, ImGui.CalcTextSize(tail).X + 6 * Scale);
+            var room = (int)((Width - 46 * Scale - tailWidth) / (size + 3 * Scale));
             for (var k = 0; k < Math.Min(room, line.Actions.Length); k++)
             {
                 if (k > 0) ImGui.SameLine(0, 3 * Scale);
                 Icon(line.Actions[k], r.Job, size, i == 0 && k == 0);
             }
-            ImGui.SetCursorPos(at + new Vector2(Width - 52 * Scale, (size - ImGui.GetTextLineHeight()) / 2));
+            ImGui.SetCursorPos(at + new Vector2(Width - tailWidth, (size - ImGui.GetTextLineHeight()) / 2));
             ImGui.TextDisabled(tail);
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(line.Length > 0 ? $"之后都成功、都是通常球色时，还要 {line.Length} 步做完，品质 {line.Quality}。\n实际会随球色改变。" : "走到这里就要边观察边等好球色，后面怎么走看球色。");
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(line.Length > 0 ? L.F("Forecast", line.Length, line.Quality) : L.T("Observe"));
             ImGui.SetCursorPos(at + new Vector2(0, size + 3 * Scale));
         }
     }
@@ -188,26 +192,29 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
             draw.AddRectFilled(new(X(i) + 0.5f, bottom + 2 * Scale), new(Math.Max(X(i) + 1.5f, X(i + 1) - 0.5f), at.Y + size.Y), U(ColorOf(i == 0 ? Condition.Normal : game.Steps[i - 1].Next)));
             if (game.Losses.GetValueOrDefault(i) >= 0.02 && game.Looks.TryGetValue(i, out var before)) draw.AddCircle(new(X(i), Y(before.Win)), 4.5f * Scale, U(Bad), 0, 1.5f * Scale);
         }
-        ImGui.InvisibleButton("走势", size);
+        ImGui.InvisibleButton("##trend", size);
         if (!ImGui.IsItemHovered() || steps == 0) return;
         var n = Math.Clamp((int)((ImGui.GetMousePos().X - at.X) / size.X * span), 0, steps - 1);
         draw.AddLine(new(X(n), at.Y), new(X(n), at.Y + size.Y), U(Faint), 1);
         var step = game.Steps[n];
-        ImGui.SetTooltip($"第 {n + 1} 步　{NameOf(n == 0 ? Condition.Normal : game.Steps[n - 1].Next)}\n{Title(step)}{(step.Success ? "" : "（失败）")}" + (game.Looks.TryGetValue(n, out var look) ? $"\n{GoalOf(game.Recipe)} {look.Win:P0}　做成 {look.Made:P0}" : ""));
+        var result = step.Success ? "" : $" ({L.T("Failed")})";
+        var tip = $"{L.F("Step", n + 1)}  {NameOf(n == 0 ? Condition.Normal : game.Steps[n - 1].Next)}\n{Title(step)}{result}";
+        if (game.Looks.TryGetValue(n, out var look)) tip += $"\n{GoalOf(game.Recipe)} {look.Win:P0}  {L.T("Made")} {look.Made:P0}";
+        ImGui.SetTooltip(tip);
     }
 
-    private static string Title(LiveStep s) => s.Action == CraftAction.None ? "没认出来" : ActionInfo.Of(s.Action).Name;
+    private static string Title(LiveStep s) => s.Action == CraftAction.None ? L.T("Unknown") : L.Skill(s.Action);
 
     private void Moves(Chronicle game, int count)
     {
         if (game.Steps.Count == 0) return;
-        using var table = ImRaii.Table("着法", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg, new(Width, 0));
+        using var table = ImRaii.Table("##actions", 5, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg, new(Width, 0));
         if (!table) return;
         ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 26 * Scale);
-        ImGui.TableSetupColumn("技能", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn("球色", ImGuiTableColumnFlags.WidthFixed, 72 * Scale);
-        ImGui.TableSetupColumn("把握", ImGuiTableColumnFlags.WidthFixed, 44 * Scale);
-        ImGui.TableSetupColumn("变化", ImGuiTableColumnFlags.WidthFixed, 84 * Scale);
+        ImGui.TableSetupColumn(L.T("Action"), ImGuiTableColumnFlags.WidthStretch);
+        ImGui.TableSetupColumn(L.T("Condition"), ImGuiTableColumnFlags.WidthFixed, (L.Language == 2 ? 100 : 80) * Scale);
+        ImGui.TableSetupColumn(L.T("Chance"), ImGuiTableColumnFlags.WidthFixed, 64 * Scale);
+        ImGui.TableSetupColumn(L.T("Change"), ImGuiTableColumnFlags.WidthFixed, 84 * Scale);
         for (var i = game.Steps.Count - 1; i >= Math.Max(0, game.Steps.Count - count); i--)
         {
             var s = game.Steps[i];
@@ -217,7 +224,7 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
             ImGui.TableNextColumn();
             Icon(s.Action, game.Recipe.Job, ImGui.GetTextLineHeight());
             ImGui.SameLine(0, 4 * Scale);
-            if (s.Success) ImGui.TextUnformatted(Title(s)); else ImGui.TextColored(Bad, Title(s) + " 失败");
+            if (s.Success) ImGui.TextUnformatted(Title(s)); else ImGui.TextColored(Bad, Title(s) + " " + L.T("Failed"));
             // 这一步按下时的球色
             var c = i == 0 ? Condition.Normal : game.Steps[i - 1].Next;
             ImGui.TableNextColumn();
@@ -229,13 +236,13 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
             if (game.Losses.TryGetValue(i, out var loss) && loss >= 0.005)
             {
                 ImGui.TextColored(Bad, $"{(loss >= 0.1 ? "??" : loss >= 0.03 ? "?" : "?!")} -{loss * 100:0.#}");
-                if (ImGui.IsItemHovered()) ImGui.SetTooltip($"没按提示（{ActionInfo.Of(s.Suggested).Name}），求解器估计损失约 {loss * 100:0.#} 个百分点。");
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip(L.F("Loss", L.Skill(s.Suggested), loss * 100));
             }
             else if (known)
             {
                 var gain = (after!.Win - before!.Win) * 100;
                 if (Math.Abs(gain) >= 0.5) ImGui.TextColored(gain > 0 ? Good : Bad, $"{gain:+0;-0}"); else ImGui.TextDisabled("0");
-                if (ImGui.IsItemHovered()) ImGui.SetTooltip("按提示走时，把握的涨跌来自球色和成败，也就是运气。");
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip(L.T("Luck"));
             }
         }
     }
@@ -243,6 +250,8 @@ public sealed class EnginePanel(ITextureProvider textures, IDataManager excel, G
     private static void Thinking(LiveCraft live)
     {
         var (ready, total) = live.Ahead;
-        ImGui.TextDisabled(live.Advice is { Ok: true } a ? $"{live.Depth} 层　{a.Nodes:N0} 局面　{a.ThinkMs:0.0} 毫秒　提前算中 {live.Foreseen} 步" : $"预判下一球 {Math.Min(ready, total)} / {total} 种");
+        ImGui.TextDisabled(live.Advice is { Ok: true } a
+            ? L.F("Stats", live.Depth, a.Nodes, a.ThinkMs, live.Foreseen)
+            : $"{L.T("Predict")}  {Math.Min(ready, total)} / {total}");
     }
 }
