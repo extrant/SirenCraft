@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\SirenCraft.Core\SirenCraft.Core.csproj" />
+    <InternalsVisibleTo Include="SirenCraft.Guarded" />
   </ItemGroup>
 </Project>

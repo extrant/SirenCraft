@@ -138,6 +138,8 @@ public static class Simulator
         // 全程整数，最后才向下取整。增益相加，制作状态相乘。
         var buff = 2 + (st.MuscleMemory > 0 ? 2 : 0) + (st.Veneration > 0 ? 1 : 0);
         var condition = st.Condition == Condition.Malleable ? 3 : 2;
+        if (condition == 3 && s.Rules.TruncateBeforeMalleable)
+            return (int)((long)s.BaseProgress * efficiency * buff / 200 * 3 / 2);
         return (int)((long)s.BaseProgress * efficiency * buff * condition / 400);
     }
 

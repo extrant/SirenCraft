@@ -9,6 +9,8 @@ public sealed record RuleOptions
 
     /// <summary>品质按单精度浮点计算（乘的顺序由游戏内的实例定出，见 <see cref="Simulator.QualityGain"/>），否则按精确整数。两者最多差 1。</summary>
     public bool SinglePrecisionQuality { get; init; } = true;
+    /// <summary>仅供外部评测器对齐，在高进展状态倍率前再取一次整。</summary>
+    public bool TruncateBeforeMalleable { get; init; }
     /// <summary>高难配方的高品质之后必定回到通常。Artisan 的采样不支持这一说法，Craftimizer 与 BestCraft 采用。</summary>
     public bool ExpertGoodReturnsToNormal { get; init; }
     /// <summary>没有接在加工后面的中级加工，也能让上级加工只花 18 制作力（Artisan 的做法）。</summary>

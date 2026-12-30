@@ -71,6 +71,10 @@ public sealed class Advisor
 
     public CraftAction Decide(in CraftState st) => _planner.Search(Target(st), st, _depth).Action;
 
+    // 让保底策略复用原有的分档和排序，只在提交动作前另做完工检查。
+    internal Choice Ranked(in CraftState st, List<Choice> options) =>
+        _planner.Search(Target(st), st, _depth, seen: options);
+
     private CraftSpec Target(in CraftState st)
         => _goals.Length == 1 ? _goals[0].Spec
             : _all == null ? GoalFor(st).Goal

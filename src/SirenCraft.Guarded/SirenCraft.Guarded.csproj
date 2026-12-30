@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../SirenCraft.Solver/SirenCraft.Solver.csproj" />
+    <InternalsVisibleTo Include="GuardedTests" />
+  </ItemGroup>
+</Project>
