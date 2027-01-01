@@ -10,6 +10,7 @@ using SirenCraft.Training;
 //       dotnet train.dll match <旧.net> <新.net> [--out 结果.tsv] [--old-data 更新前的数据目录] [--scale 1]   新旧网络同题对局，新网退步时返回 3
 //       各命令都可以加 --data 目录，换一份数据
 //       dotnet train.dll bans <网.net> [--games 40] [--every 16] [--from-task 0]   逐个禁用技能，看开局说的把握和实打差多少
+//       dotnet train.dll worth <网.net[,网.net]> <技能[,技能]> [--games 20]   许用和不许用这些技能各打一遍，看值多少；加了新技能后验收用
 //       dotnet train.dll check                   核对梯度
 //       dotnet train.dll run <输出目录> --minutes 5 [--threads 10] [--from 已有.net] [--holdout 1011,1363] [--step 0.999] [--gamble 0.01] [--rate 0.001] [--end-rate 0.0001] [--seed 1] [--only expert] [--expert-share 0.5] [--ban-share 0.3]
 Console.OutputEncoding = Encoding.UTF8;
@@ -41,6 +42,7 @@ if (args[0] == "check") { Checks.Gradient(curriculum.Train[0].Reference); Checks
 
 if (args[0] == "match") return Regression.Run(curriculum, args[1], args[2], threads, double.Parse(Opt("scale", "1")), o.GetValueOrDefault("out"), o.TryGetValue("old-data", out var before) ? new GameData(before) : null);
 
+if (args[0] == "worth") { Worth.Run(curriculum, args[1].Split(','), [.. args[2].Split(',').Select(ActionInfo.Parse)], threads, int.Parse(Opt("games", "20"))); return 0; }
 if (args[0] == "bans") { Calibration.Run(curriculum, args[1], threads, int.Parse(Opt("games", "40")), int.Parse(Opt("every", "16")), int.Parse(Opt("from-task", "0"))); return 0; }
 
 var dir = args[1];

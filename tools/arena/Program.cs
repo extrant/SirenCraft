@@ -91,11 +91,11 @@ Match Setup(Recipe r)
     var crafter = gear.For(data, r).ToCrafter(specialist: named.ContainsKey("specialist") || r.SpecialistOnly);
     // 自定三维：已含食药和专家加成的总属性
     if (named.TryGetValue("stats", out var stats) && stats.Split('/').Select(int.Parse).ToArray() is [var craft, var control, var cp])
-        crafter = new Crafter { Gear = new Stats(craft, control, cp) + (crafter.Specialist ? new(-20, -20, -15) : default), Specialist = crafter.Specialist, Level = int.Parse(Opt("level", "100")) };
+        crafter = new Crafter { Gear = new Stats(craft, control, cp) + (crafter.Specialist ? new(-20, -20, -15) : default), Specialist = crafter.Specialist, Level = int.Parse(Opt("level", Resources.TopLevel.ToString())) };
     // 练级：人物等级取配方等级（或 --level），穿比人物低 --worn 级上下的混搭装备
     if (named.TryGetValue("worn", out var worn))
     {
-        var level = int.Parse(Opt("level", data.LevelRow(r, 100).Level.ToString()));
+        var level = int.Parse(Opt("level", data.LevelRow(r, Resources.TopLevel).Level.ToString()));
         crafter = new Crafter { Gear = LevelGear.Mixed(data, r.Job, Math.Max(1, level - int.Parse(worn))), Level = level };
     }
     var m = Match.Create(data, r, crafter);
@@ -181,7 +181,7 @@ int Watch()
 int Habits()
 {
     var m = Setup(recipes[0]);
-    var kinds = ActionInfo.All.Length + 1; // 0 是"无"
+    var kinds = ActionInfo.Count + 1; // 0 是"无"
     foreach (var p in chosen)
     {
         var used = new int[11, kinds];

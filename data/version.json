@@ -2,6 +2,7 @@
   "source": "thewakingsands/ffxiv-datamining-cn",
   "commit": "8e2848311c2b15a0c675752ab234851cd866a34c",
   "game_version": "2026.11.25.0000.0000",
+  "top_level": 100,
   "recipes": 13892,
   "expert": 544,
   "specialist": 19

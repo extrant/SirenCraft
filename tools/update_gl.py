@@ -6,6 +6,7 @@
   --force            数据没有变化也补练
   --net 文件         不补练，直接拿这张网来考
   --keep-net         只更新数据，不补练也不换网
+  --skills-checked   已逐项核对技能变化并修正模拟器后继续，仍会运行自检
   --game 目录        游戏根目录或 game 目录，默认读取 XIVLauncher 配置
   --work 目录        中间文件放哪，默认 .update（可以随时删）
   --dry-run          走完全部流程，但最后不替换
@@ -25,7 +26,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-from update import CLI, DATA, GENERATED, ROOT, TRAIN, Stop, build, estimate_odds, reminders, run, save_report, say, selftest, swap  # noqa: E402
+from update import DATA, GENERATED, ROOT, Stop, build, estimate_odds, run, save_report, say  # noqa: E402
 import update as cn  # noqa: E402
 
 
@@ -52,7 +53,10 @@ def export(game, target):
     shutil.copy2(os.path.join(DATA, "solver/expert.net"), os.path.join(target, "solver"))
     code, out = run(sys.executable, "-B", "-X", "utf8", "-I", os.path.join(ROOT, "tools/build_data.py"), "--local", target, str(game))
     if code:
-        raise Stop("导出失败，多半是表的列变了，要改 tools/local_data.py：\n" + "\n".join(out[-6:]))
+        raise Stop("导出失败，请核对本机表结构和英文技能说明：\n" + "\n".join(out[-6:]))
+    for line in out:
+        if line.startswith("提醒："):
+            say("- **" + line + "**")
 
 
 def changes(old, new):
@@ -67,6 +71,7 @@ def changes(old, new):
 def main():
     a = argparse.ArgumentParser(add_help=False)
     a.add_argument("--check", action="store_true"); a.add_argument("--force", action="store_true"); a.add_argument("--dry-run", action="store_true"); a.add_argument("--keep-net", action="store_true")
+    a.add_argument("--skills-checked", action="store_true")
     a.add_argument("--minutes", type=float, default=20); a.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 4) - 4))
     a.add_argument("--net"); a.add_argument("--game"); a.add_argument("--work", default=os.path.join(ROOT, ".update")); a.add_argument("--scale", default="1")
     a.add_argument("-h", "--help", action="store_true")
@@ -97,59 +102,12 @@ def update(o, started, current, game, version, data):
     if guessed:
         say(f"- **{len(guessed)} 种新的球色组合没有实测概率**，先用平均值估计：{guessed}。请多做几局，用实机记录修正 `condition_odds.tsv`")
     changed, matters = changes(DATA, data)
-    if not changed:
-        say("- 和求解有关的内容没有变化")
-    reminders(data)
-    if o.check:
-        return 0
-
-    build("src/SirenCraft.Cli")
-    ok, out = selftest(data)
-    say(f"- 新数据自检：{out[-1] if out else '没有输出'}")
-    if not ok:
-        raise Stop("自检没通过，规则或技能可能改了，要先改代码：\n" + "\n".join(x for x in out if x.startswith("失败"))[:2000])
-
-    renew = changed or not fresh or bool(guessed)
-    replace = GENERATED + ["condition_odds.tsv"] if renew else []
-    passed = False
-    if not o.keep_net and (o.net or o.force or matters):
-        build("tools/train")
-        candidate = o.net
-        if not candidate:
-            say(f"\n## 补练\n从现在的网接着练 {o.minutes:g} 分钟，{o.threads} 个线程")
-            code, out = run("dotnet", TRAIN, "run", os.path.join(o.work, "net"), "--data", data, "--from", os.path.join(DATA, "solver/expert.net"), "--minutes", str(o.minutes), "--threads", str(o.threads), show=True)
-            progress = [x for x in out if "分 样本" in x]
-            if code or not progress:
-                raise Stop("补练失败：\n" + "\n".join(out[-6:]))
-            say("```\n" + "\n".join([progress[0], progress[-1]]) + "\n```")
-            candidate = os.path.join(o.work, "net", "expert.net")
-        say("\n## 新旧对局")
-        code, out = run("dotnet", TRAIN, "match", os.path.join(DATA, "solver/expert.net"), candidate, "--data", data, "--old-data", DATA, "--threads", str(o.threads), "--scale", o.scale, "--out", os.path.join(o.work, "match.tsv"))
-        say("```\n" + "\n".join(out) + "\n```")
-        if code not in (0, 3):
-            raise Stop("对局程序出错")
-        passed = code == 0
-        if passed:
-            shutil.copy2(candidate, os.path.join(data, "solver/expert.net"))
-            replace.append("solver/expert.net")
-
-    say("\n## 结果")
-    say("- 数据：" + (f"更新到 {version}" if renew else "没有变化"))
-    say("- 网络：" + ("没退步，换上新网" if passed else "保留旧网"))
-    if o.dry_run:
-        say("- 试运行，实际没有替换")
-    elif replace:
-        backup = os.path.join(ROOT, "backup", f"{current['game_version'][:10]}-{datetime.datetime.now():%Y%m%d-%H%M%S}")
-        swap(data, replace, backup)
-        ok, out = selftest(DATA)
-        if not ok:
-            swap(backup, replace, os.path.join(o.work, "rejected"))
-            raise Stop("换上后自检没通过，已经还原：" + (out[-1] if out else ""))
-        say(f"- 换上后自检：{out[-1]}；旧文件在 `{os.path.relpath(backup, ROOT)}`".replace("\\", "/"))
-        build("src/SirenCraft.Cli", "plugin/SirenCraft.Plugin")
-        say("- 插件已重新编译，在游戏里重新加载后生效")
-    say(f"- 用时 {(time.time() - started) / 60:.0f} 分钟")
-    return 0
+    try:
+        return cn.validate_update(o, started, current, version, data, fresh, changed or bool(guessed), matters)
+    finally:
+        # 试运行、检查失败或不需要更新时，恢复工具内嵌的正式数据。
+        if cn.trial:
+            build("src/SirenCraft.Cli", "tools/train")
 
 
 if __name__ == "__main__":

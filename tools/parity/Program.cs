@@ -38,7 +38,7 @@ Parallel.For(0, threads, new ParallelOptions { MaxDegreeOfParallelism = threads 
 if (tcOut != null) File.WriteAllLines(tcOut, lines!);
 
 Console.WriteLine($"制作 {crafts}，作业 {workers.Sum(w => w.Steps)}，可用性判断 {workers.Sum(w => w.Checks)}");
-Console.WriteLine("技能执行次数: " + string.Join(" ", Enumerable.Range(1, ActionInfo.All.Length).Select(a => $"{ActionInfo.Of((CraftAction)a).Name}:{workers.Sum(w => w.Uses[a])}")));
+Console.WriteLine("技能执行次数: " + string.Join(" ", Enumerable.Range(1, ActionInfo.Count).Select(a => $"{ActionInfo.Of((CraftAction)a).Name}:{workers.Sum(w => w.Uses[a])}")));
 var unexplained = 0L;
 foreach (var g in workers.SelectMany(w => w.Diffs).GroupBy(d => d.Key).OrderBy(g => g.Key))
 {

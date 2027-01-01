@@ -34,7 +34,7 @@ REPO = "thewakingsands/ffxiv-datamining-cn"
 CLI = os.path.join(ROOT, "src/SirenCraft.Cli/bin/Release/net10.0/sirencraft.dll")
 TRAIN = os.path.join(ROOT, "tools/train/bin/Release/net10.0/train.dll")
 # 由 build_data.py 生成的表；其余（球色概率、配装方案、代表配方）是人工整理的，照抄
-GENERATED = ["rlvl.tsv", "level_adjust.tsv", "recipes.tsv", "items.tsv", "consumables.tsv", "gear.tsv", "materia.tsv", "actions.tsv", "action_ids.tsv", "action_icons.tsv", "missions.tsv", "manipulation_quests.tsv", "version.json"]
+GENERATED = ["rlvl.tsv", "level_adjust.tsv", "recipes.tsv", "items.tsv", "consumables.tsv", "gear.tsv", "materia.tsv", "actions.tsv", "action_effects.tsv", "action_ids.tsv", "action_icons.tsv", "missions.tsv", "manipulation_quests.tsv", "version.json"]
 CONDITIONS = "Normal Good Excellent Poor Centered Sturdy Pliant Malleable Primed GoodOmen Robust".split()
 
 
@@ -133,6 +133,9 @@ def export(source, target):
     code, out = run(sys.executable, "-X", "utf8", "-I", os.path.join(ROOT, "tools/build_data.py"), source, target)
     if code:
         raise Stop("导出失败，多半是表的列变了，要改 tools/build_data.py：\n" + "\n".join(out[-6:]))
+    for line in out:
+        if line.startswith("提醒："):
+            say("- **" + line + "**")
 
 
 def estimate_odds(target):
@@ -186,9 +189,51 @@ def changes(old, new):
             x = show(keys, t)
             return "、".join(x[:6]) + ("…" if len(x) > 6 else "")
         say(f"- {label}：新增 {len(added)}，改动 {len(changed)}，删除 {len(gone)}" + (f"。新增：{names(added, b)}" if added else "") + (f"。改动：{names(changed, b)}" if changed else ""))
-        if name == "actions.tsv" and (added or gone or changed):
-            say("  **技能表变了**：新技能的效果要先写进模拟器，自检会指出对不上的地方")
     return any_change, train
+
+
+def skill_changes(old, new):
+    """技能的增减、等级、消耗和说明文字，有一处不同就列出来。返回列出的条数。"""
+    def table(directory, name, key):
+        path = os.path.join(directory, name)
+        return {tuple(r[k] for k in key): r for r in rows(directory, name)} if os.path.exists(path) else None
+
+    found = []
+    a, b = table(old, "actions.tsv", ["id"]), table(new, "actions.tsv", ["id"])
+    note = {}
+    for r in (table(new, "action_effects.tsv", ["id", "level"]) or {}).values():
+        note[r["id"]] = r["text"]
+    for k in b:
+        if k not in a:
+            found.append(f"**新技能 {b[k]['name']}**（编号 {k[0]}，{b[k]['level']} 级，制作力 {b[k]['cp']}）：{note.get(k[0]) or '说明是空的'}")
+    for k in a:
+        if k not in b:
+            found.append(f"**没有了 {a[k]['name']}**（编号 {k[0]}）：可能删掉了，也可能换了编号")
+        else:
+            for column, label in (("name", "名称"), ("level", "等级"), ("cp", "制作力"), ("specialist", "专家专用")):
+                if a[k][column] != b[k][column]:
+                    found.append(f"**{a[k]['name']}** {label}：{a[k][column]} → {b[k][column]}")
+    x, y = table(old, "action_effects.tsv", ["id", "level"]), table(new, "action_effects.tsv", ["id", "level"])
+    if not y:
+        raise Stop("技能效果表为空或缺失，无法核对技能")
+    if x is None:
+        say("- 旧数据里没有技能说明，这次只能靠自检核对效果")
+    else:
+        for k in sorted(set(x) | set(y), key=lambda k: (int(k[0]), int(k[1]))):
+            if (k[0],) not in a or (k[0],) not in b:
+                continue
+            was, now = x.get(k), y.get(k)
+            if was != now and was and now and was["text"] == now["text"]:
+                fields = ", ".join(c for c in now if now[c] != was[c])
+                found.append(f"**{now['name']}** {k[1]} 级起的解析结果变了：{fields}")
+            elif not was or not now or was["text"] != now["text"]:
+                found.append(f"**{(now or was)['name']}** {k[1]} 级起的说明\n    - 旧：{was['text'] if was else '没有这一段'}\n    - 新：{(now['text'] or '空的') if now else '没有这一段'}")
+    if found:
+        say(f"\n### 技能变了 {len(found)} 处\n")
+        for line in found:
+            say("- " + line)
+        say("")
+    return len(found)
 
 
 def reminders(target):
@@ -212,9 +257,15 @@ def swap(source, names, backup):
         shutil.copy2(os.path.join(source, name), os.path.join(DATA, name))
 
 
-def build(*projects):
+trial = False  # 编译出来的程序里打包的是不是还没换上的新数据
+
+
+def build(*projects, data=None):
+    """技能数值和满级打包在程序里：data 填新数据的目录，就按新数据试算。每次都从头编译，免得留着上一份数据。"""
+    global trial
+    trial = data is not None
     for p in projects:
-        code, out = run("dotnet", "build", os.path.join(ROOT, p), "-c", "Release", "-v", "q", "--nologo")
+        code, out = run("dotnet", "build", os.path.join(ROOT, p), "-c", "Release", "-v", "q", "--nologo", "--no-incremental", *([f"-p:SkillData={os.path.abspath(data)}"] if data else []))
         if code:
             raise Stop(f"{p} 编译失败：\n" + "\n".join(sorted({x for x in out if "error" in x})[:5]))
 
@@ -226,7 +277,7 @@ def selftest(directory):
 
 def main():
     a = argparse.ArgumentParser(add_help=False)
-    a.add_argument("--check", action="store_true"); a.add_argument("--force", action="store_true"); a.add_argument("--dry-run", action="store_true"); a.add_argument("--keep-net", action="store_true")
+    a.add_argument("--check", action="store_true"); a.add_argument("--force", action="store_true"); a.add_argument("--dry-run", action="store_true"); a.add_argument("--keep-net", action="store_true"); a.add_argument("--skills-checked", action="store_true")
     a.add_argument("--minutes", type=float, default=20); a.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 4) - 4))
     a.add_argument("--net"); a.add_argument("--commit"); a.add_argument("--work", default=os.path.join(ROOT, ".update")); a.add_argument("--scale", default="1")
     a.add_argument("-h", "--help", action="store_true")
@@ -253,19 +304,37 @@ def main():
     if guessed:
         say(f"- **{len(guessed)} 种新的球色组合没有实测概率**，先用平均值估计：{guessed}。请多做几局，用实机记录修正 `condition_odds.tsv`")
     changed, matters = changes(DATA, data)
+    return validate_update(o, started, current, version, data, fresh, changed or bool(guessed), matters)
+
+
+def validate_update(o, started, current, version, data, fresh, changed, matters):
+    """共用已导出数据的技能核对、试编译、验收和回滚流程。"""
+    skills = skill_changes(DATA, data)
+    changed |= skills > 0
     if not changed:
         say("- 和求解有关的内容没有变化")
     reminders(data)
     if o.check:
+        if skills:
+            say("- 技能变了，正式更新时会停下，等模拟器改好")
         return 0
+    present = {x["id"] for x in rows(data, "actions.tsv")}
+    lost = [r["name"] for r in rows(DATA, "actions.tsv") if r["id"] not in present]
+    if lost and not o.skills_checked:
+        raise Stop(f"这些技能没有了：{'、'.join(lost)}。确实删掉了就加 --skills-checked 再跑，求解器会自动不用它；只是换了编号的话，先改 ActionInfo.cs 里的编号")
 
-    build("src/SirenCraft.Cli", "tools/train")
+    build("src/SirenCraft.Cli", "tools/train", data=data)
     ok, out = selftest(data)
     say(f"- 新数据自检：{out[-1] if out else '没有输出'}")
+    for line in out:
+        if line.startswith("求解器还不会用"):
+            say(f"- **{line}**")
     if not ok:
-        raise Stop("自检没通过，规则或技能可能改了，要先改代码：\n" + "\n".join(x for x in out if x.startswith("失败"))[:2000])
+        raise Stop("自检没通过，规则或技能可能改了，要先改代码：\n" + "\n".join([x for x in out if x.startswith("失败")] or out[-6:])[:2000])
+    if skills and not o.skills_checked:
+        raise Stop("数值会自动跟着新数据走，但上面这些变化里可能有数值以外的规则，也可能有新技能，这些要改模拟器。逐条看过、该改的改完，再加 --skills-checked 跑一遍；新技能没写进去也能更新，只是求解器不会用")
 
-    replace = [n for n in GENERATED + ["condition_odds.tsv"] if changed or n == "version.json"]
+    replace = GENERATED + ["condition_odds.tsv"] if changed or not fresh else []
     passed = False
     if not o.keep_net and (o.net or o.force or matters):
         candidate = o.net
@@ -284,15 +353,22 @@ def main():
             raise Stop("对局程序出错")
         passed = code == 0
         if passed:
+            # 换之前先用新网自检：不过就只留旧网，新数据照常更新
             shutil.copy2(candidate, os.path.join(data, "solver/expert.net"))
-            replace.append("solver/expert.net")
+            passed, out = selftest(data)
+            say(f"- 新网自检：{out[-1] if out else '没有输出'}")
+            if passed:
+                replace.append("solver/expert.net")
+            else:
+                shutil.copy2(os.path.join(DATA, "solver/expert.net"), os.path.join(data, "solver/expert.net"))
+                say("\n".join([x for x in out if x.startswith("失败")][:5]) + f"\n- 对局没退步，但自检没过，先不换。新网留在 `{candidate}`，查清后加 --net 指定它再跑，不用重练")
 
     say("\n## 结果")
     say("- 数据：" + (f"更新到 {version}" if changed else "没有变化"))
-    say("- 网络：" + ("没退步，换上新网" if passed else "保留旧网"))
+    say("- 网络：" + ("没退步，自检也通过，换上新网" if passed else "保留旧网"))
     if o.dry_run:
         say("- 试运行，实际没有替换")
-    elif changed or passed or not fresh:
+    elif replace:
         backup = os.path.join(ROOT, "backup", f"{current['game_version'][:10]}-{datetime.datetime.now():%Y%m%d-%H%M%S}")
         swap(data, replace, backup)
         ok, out = selftest(DATA)
@@ -323,5 +399,8 @@ if __name__ == "__main__":
     except Stop as e:
         say(f"\n**停下，什么都没有替换。** {e}")
         result = 1
+    finally:
+        if trial:
+            build("src/SirenCraft.Cli", "tools/train")
     save_report()
     sys.exit(result)

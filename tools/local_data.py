@@ -15,7 +15,7 @@ headers = {
              "ClassJobCategory": 44, "MateriaSlotCount": 87, "IsAdvancedMeldingPermitted": 88},
     "ItemLevel": {"Craftsmanship": 70, "Control": 71, "CP": 11},
     "ClassJobCategory": {job: 10 + i for i, job in enumerate(JOBS)},
-    "CraftAction": {"Icon": 5, **{job: 13 + i for i, job in enumerate(JOBS)}},
+    "CraftAction": {"Description": 2, "Icon": 5, **{job: 13 + i for i, job in enumerate(JOBS)}},
     "Action": {"ClassJob": 11, "Icon": 3},
     "ItemFood": {},
 }
@@ -54,6 +54,8 @@ def read_client(game):
 def localize(name, header, rows):
     if "name" not in header:
         return
+    if name == "action_effects.tsv":
+        name = "actions.tsv"  # Stable names by action ID, independent of trait levels.
     with (ROOT / "data" / name).open(encoding="utf-8") as f:
         # 配方按成品物品号关联，避免复用配方号时显示错误名称。
         key = "item" if "item" in header else "id"

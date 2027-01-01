@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+    <!-- 技能数值和满级打包在程序里。更新流程拿新数据试算时，用它指到别的目录 -->
+    <SkillData Condition="'$(SkillData)' == ''">$(MSBuildThisFileDirectory)../../data</SkillData>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(SkillData)/actions.tsv" LogicalName="actions.tsv" />
+    <EmbeddedResource Include="$(SkillData)/action_effects.tsv" LogicalName="action_effects.tsv" />
+    <EmbeddedResource Include="$(SkillData)/version.json" LogicalName="version.json" />
+  </ItemGroup>
 </Project>

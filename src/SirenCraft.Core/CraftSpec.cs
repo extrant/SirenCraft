@@ -31,13 +31,14 @@ public sealed class CraftSpec
 
     /// <summary>不许用的技能，第 n 位对应编号为 n 的 <see cref="CraftAction"/>。人物会不会由等级、专家、掌握决定，这里是会但不想用。</summary>
     public ulong Banned { get; init; }
-    public bool IsBanned(CraftAction a) => (Banned >> (int)a & 1) != 0;
+    public bool IsBanned(CraftAction a) => ((Banned | ActionInfo.Missing) >> (int)a & 1) != 0;
 
     /// <summary>这个人物做这个配方时，本来有没有这个技能可用；不管是不是设成了不用。</summary>
-    public bool Knows(CraftAction a)
-    {
-        ref readonly var i = ref ActionInfo.Of(a);
-        return a != CraftAction.None && Level >= i.Level && (Specialist || !i.Has(ActionTraits.Specialist)) && a switch
+    public bool Knows(CraftAction a) => Knows(a, ActionInfo.Of(a).Level);
+
+    /// <summary>假如这个技能 <paramref name="learned"/> 级学会，有没有它可用。</summary>
+    public bool Knows(CraftAction a, int learned)
+        => a != CraftAction.None && Level >= learned && (Specialist || !ActionInfo.Of(a).Has(ActionTraits.Specialist)) && a switch
         {
             CraftAction.Manipulation => ManipulationUnlocked,
             CraftAction.TrainedEye => TrainedEyeAllowed,
@@ -45,7 +46,6 @@ public sealed class CraftSpec
             CraftAction.SteadyHand => SteadyHandCharges > 0,
             _ => true,
         };
-    }
     public bool CanUse(CraftAction a) => Knows(a) && !IsBanned(a);
 
     public RuleOptions Rules { get; init; } = RuleOptions.Default;

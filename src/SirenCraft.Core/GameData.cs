@@ -89,7 +89,7 @@ public sealed class GameData
     /// <summary>技能图标在游戏里的编号，没有为 0</summary>
     public int IconId(CraftAction a, int job) => a != CraftAction.None && _icons.TryGetValue(ActionInfo.Of(a).GameId, out var i) ? i[job] : 0;
     /// <summary>某职业（0 刻木 … 7 烹调）使用这个技能时的游戏内编号。</summary>
-    public uint ActionId(CraftAction a, int job) => a == CraftAction.None ? 0 : _actionIds[ActionInfo.Of(a).GameId][job];
+    public uint ActionId(CraftAction a, int job) => a != CraftAction.None && _actionIds.TryGetValue(ActionInfo.Of(a).GameId, out var ids) ? ids[job] : 0;
     /// <summary>任何职业的技能编号对应的动作，不认识的返回 None。</summary>
     public CraftAction ActionOf(uint id) => _actionById.GetValueOrDefault(id);
 
@@ -124,7 +124,7 @@ public sealed class GameData
         var icons = Read("action_icons.tsv").Select(r => Enumerable.Range(0, 8).Select(i => r.Int(ActionJobs[i])).ToArray());
         _icons = Read("action_ids.tsv").Select(r => (uint)r.Int(ActionJobs[0])).Zip(icons).ToDictionary(x => x.First, x => x.Second);
         foreach (var info in ActionInfo.All)
-            foreach (var id in _actionIds[info.GameId]) _actionById[id] = info.Action;
+            foreach (var id in _actionIds.GetValueOrDefault(info.GameId, [])) _actionById[id] = info.Action;
         Suite = [.. Read("suite.tsv").Select(r => (r.Int("recipe"), r["kind"], r["note"]))];
         ConditionOdds = Read("condition_odds.tsv").ToDictionary(r => r.Int("flags"), r => Enumerable.Range(0, 11).Select(i => r.Int(((Condition)i).ToString()) / 100.0).ToArray());
     }

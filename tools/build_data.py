@@ -10,6 +10,7 @@ import collections
 import csv
 import json
 import os
+import re
 import sys
 
 from pathlib import Path
@@ -176,6 +177,7 @@ write("recipes.tsv", "id name item job number rlvl max_adjust_level difficulty_f
       "mission mission_action mission_charges ingredients patch "
       "required_item required_status mission_seconds tier2_worth tier1_worth".split(), out)
 print(dict(stat))
+top = max(rl[r[5]][0] for r in out)
 # 能放 HQ 的素材的名字，界面上提示该放哪几个 HQ 时用
 hq_items = sorted({int(x.split(":")[0]) for r in out for x in r[25].split(";") if x and x.endswith(":1")})
 write("items.tsv", ["id", "name"], [[i, name_of(i)] for i in hq_items])
@@ -244,10 +246,72 @@ for r in ca:
     if r[1] and r[1] not in seen and r[7] == "9":
         seen.add(r[1]); out.append([int(r[0]), r[1], int(r[8]), int(r[12]), r[10] == "True"])
 xh, ac = load("Action")
+# 增益类技能在通用技能表里：刻木匠名下的全要，新出的也会带上；任务技能不属于任何职业，按编号取
 for r in ac:
-    if int(r[0]) in (260, 4574, 4631, 4639, 19004, 19012, 19297, ACT_MIRACLE, ACT_STEADY):
+    if r[1] and r[xh["ClassJob"]] == "8" or int(r[0]) in (ACT_MIRACLE, ACT_STEADY):
         out.append([int(r[0]), r[1], int(r[13]), int(r[34]) if int(r[0]) not in (ACT_MIRACLE, ACT_STEADY) else 0, False])
 write("actions.tsv", "id name level cp specialist".split(), out)
+
+blank = sum(1 for r in ca if not r[1] and r[7] == "9") + sum(1 for r in ac if not r[1] and r[xh["ClassJob"]] == "8")
+if blank:
+    print(f"提醒：刻木匠有 {blank} 个没有名字的技能，可能是还没公布的新技能")
+names = [r[1] for r in ca if r[1] and r[7] == "9"]
+for n in sorted({n for n in names if names.count(n) > 1}):
+    print(f"提醒：制作技能表里有两个“{n}”，用的是编号小的那个，请确认")
+
+
+# ---- 技能效果：从客户端的技能说明里读出来，供核对模拟器 ----
+def plain(text, level):
+    """按等级展开说明里的条件，去掉颜色标记。返回（文字，出现过的等级分界）。"""
+    text, marks = re.sub(r"<(UIForeground|UIGlow)>[^<]*</\1>", "", text), set()
+    inner = re.compile(r"<If\(((?:(?!<If|\)>).)*)\)>((?:(?!<If|</If>|<Else/>).)*)(?:<Else/>((?:(?!<If|</If>|<Else/>).)*))?</If>", re.S)
+    while m := inner.search(text):
+        job, at = re.fullmatch(r"Equal\(PlayerParameter\(68\),(\d+)\)", m[1]), re.fullmatch(r"GreaterThanOrEqualTo\(PlayerParameter\(69\),(\d+)\)", m[1])
+        if not (job or at):
+            sys.exit(f"技能说明里有不认识的条件：{m[1]}")
+        if at:
+            marks.add(int(at[1]))
+        text = text[:m.start()] + (m[2] if (job and job[1] == "8") or (at and level >= int(at[1])) else m[3] or "") + text[m.end():]
+    if "<" in text:
+        sys.exit(f"技能说明里有不认识的标记：{text[:80]}")
+    return re.sub(r"\s*[\r\n]+\s*", " / ", text.replace("\u3000", " ").replace("％", "%")).strip(), marks
+
+
+def effect(name, text):
+    """说明里写明的数值，没写的留空。"""
+    def number(pattern):
+        m = re.search(pattern, text)
+        return "" if not m else "1" if m[1] == "一" else m[1]
+    progress, quality = number(r"制作效率：(\d+)"), number(r"加工效率：(\d+)")
+    if both := number(r"(?<!制作)(?<!加工)效率：(\d+)"):
+        kinds = bool(re.search("作业进展|作业大幅进展", text)), bool(re.search("提高制品品质|提高品质", text))
+        if not any(kinds):
+            sys.exit(f"看不出“{name}”加的是进展还是品质：{text}")
+        progress, quality = both if kinds[0] else progress, both if kinds[1] else quality
+    if "可提升制品最大品质的100%" in text:
+        quality = "max"
+    durability = number(r"耐久消耗：(\d+)") or ("0" if "不消耗耐久" in text else "5" if "耐久度消耗量减半" in text else "10" if "消耗耐久" in text else "")
+    percent = "100" if "令下一次作业不消耗耐久" in text else number(r"(?:效果提升|效率提高|消耗量减少)(\d+)%")
+    restore = "max" if "恢复全部耐久" in text else number(r"恢复(\d+)点耐久")
+    return [progress, quality, durability, number(r"成功率：(\d+)%"), number(r"(\d+)次作业内有效") or number(r"持续时间：(一|\d+)次作业"), number(r"持续时间：(\d+)秒"), percent,
+            number(r"连击中消耗制作力：(\d+)"), number(r"最多可使用(\d+)次"), restore, number(r"恢复(\d+)点制作力"), number(r"追加效果：内静的积累档数\+(\d+)"),
+            number(r"连击效果：内静的积累档数\+(\d+)"), number(r"每上升1档效率提升(\d+)"), number(r"（最大(\d+)）"), "不会消耗一次作业时间" in text]
+
+
+if LOCAL:
+    from english_effects import plain, effect
+
+_, note = load("ActionTransient"); note = {int(r[0]): r[1] for r in note}
+for i, text in note.items():
+    if ("crafting for cosmic exploration" in text.lower() if LOCAL else "仅限在探索任务的制作中使用" in text) and i not in (ACT_MIRACLE, ACT_STEADY):
+        print(f"提醒：有新的任务技能“{next((r[1] for r in ac if r[0] == str(i)), '')}”（编号 {i}），还没有导出：{plain(text, 0)[0]}")
+about, effects = {int(r[0]): r[ah["Description"]] for r in ca}, []
+for a in out:
+    raw, start = (about if a[0] >= 100000 else note).get(a[0], ""), max(1, a[2])
+    for level in [start, *sorted(m for m in plain(raw, 0)[1] if m > start)]:
+        text = plain(raw, level)[0]
+        effects.append([a[0], a[1], level, *effect(a[1], text), text])
+write("action_effects.tsv", "id name level progress quality durability success turns seconds percent combo_cp uses restore_durability restore_cp inner_quiet combo_inner_quiet per_inner_quiet max_efficiency free text".split(), effects)
 
 # 同一技能在八个职业下的编号，按刻木…烹调排列。制作技能表里直接列着；增益类按名称加职业对上；任务技能各职业共用
 JOBS = "CRP BSM ARM GSM LTW WVR ALC CUL".split()
@@ -280,5 +344,5 @@ else:
         sha, version = (f.read().split() + [""])[:2]
     origin = {"source": "thewakingsands/ffxiv-datamining-cn", "commit": sha}
 json.dump({**origin, "game_version": version,
-           "recipes": stat["全部"], "expert": stat["高难"], "specialist": stat["限定专家"]},
-          open(os.path.join(OUT, "version.json"), "w"), indent=2)
+           "top_level": top, "recipes": stat["全部"], "expert": stat["高难"], "specialist": stat["限定专家"]},
+          open(os.path.join(OUT, "version.json"), "w", newline="\n"), indent=2)

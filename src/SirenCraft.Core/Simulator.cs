@@ -21,7 +21,10 @@ public static class Simulator
 {
     public const int MaxInnerQuiet = 10;
     /// <summary>奇迹之材持续时间</summary>
-    public const int MaterialMiracleDurationMs = 45_000;
+    public static readonly int MaterialMiracleDurationMs = ActionInfo.Of(CraftAction.MaterialMiracle).LastsMs;
+    private static readonly int StridesPercent = ActionInfo.Of(CraftAction.GreatStrides).Percent, InnovationPercent = ActionInfo.Of(CraftAction.Innovation).Percent,
+        VenerationPercent = ActionInfo.Of(CraftAction.Veneration).Percent, MusclePercent = ActionInfo.Of(CraftAction.MuscleMemory).Percent, WastePercent = ActionInfo.Of(CraftAction.WasteNot).Percent,
+        ManipulationRestore = ActionInfo.Of(CraftAction.Manipulation).RestoreDurability, PerQuiet = ActionInfo.Of(CraftAction.ByregotsBlessing).PerInnerQuiet, BlessingMost = ActionInfo.Of(CraftAction.ByregotsBlessing).MaxEfficiency;
 
     public static CraftState Initial(CraftSpec s) => new()
     {
@@ -32,8 +35,8 @@ public static class Simulator
         Condition = Condition.Normal,
         TrainedPerfectionReady = s.Level >= ActionInfo.Of(CraftAction.TrainedPerfection).Level && !s.IsBanned(CraftAction.TrainedPerfection),
         HeartAndSoulReady = s.Specialist && s.Level >= ActionInfo.Of(CraftAction.HeartAndSoul).Level && !s.IsBanned(CraftAction.HeartAndSoul),
-        QuickInnovationLeft = (byte)(s.Specialist && s.Level >= ActionInfo.Of(CraftAction.QuickInnovation).Level && !s.IsBanned(CraftAction.QuickInnovation) ? 1 : 0),
-        CarefulObservationLeft = (byte)(s.Specialist && s.Level >= ActionInfo.Of(CraftAction.CarefulObservation).Level && !s.IsBanned(CraftAction.CarefulObservation) ? 3 : 0),
+        QuickInnovationLeft = (byte)(s.Specialist && s.Level >= ActionInfo.Of(CraftAction.QuickInnovation).Level && !s.IsBanned(CraftAction.QuickInnovation) ? ActionInfo.Of(CraftAction.QuickInnovation).Uses : 0),
+        CarefulObservationLeft = (byte)(s.Specialist && s.Level >= ActionInfo.Of(CraftAction.CarefulObservation).Level && !s.IsBanned(CraftAction.CarefulObservation) ? ActionInfo.Of(CraftAction.CarefulObservation).Uses : 0),
         MaterialMiracleLeft = (byte)(s.IsBanned(CraftAction.MaterialMiracle) ? 0 : s.MaterialMiracleCharges),
         SteadyHandLeft = (byte)(s.IsBanned(CraftAction.SteadyHand) ? 0 : s.SteadyHandCharges),
     };
@@ -90,12 +93,15 @@ public static class Simulator
     {
         int cost = a switch
         {
-            CraftAction.StandardTouch when st.Combo == Combo.BasicTouch => 18,
-            CraftAction.AdvancedTouch when st.Combo is Combo.StandardTouch or Combo.Observe => 18,
+            CraftAction.StandardTouch when st.Combo == Combo.BasicTouch => ActionInfo.Of(a).ComboCP,
+            CraftAction.AdvancedTouch when st.Combo is Combo.StandardTouch or Combo.Observe => ActionInfo.Of(a).ComboCP,
             _ => ActionInfo.Of(a).CP,
         };
         return st.Condition == Condition.Pliant ? (cost + 1) / 2 : cost;
     }
+
+    /// <summary>俭约时实际消耗的耐久，向上取整</summary>
+    public static int Wasted(int durability) => (durability * (100 - WastePercent) + 99) / 100;
 
     public static int DurabilityCost(in CraftState st, CraftAction a)
     {
@@ -103,7 +109,7 @@ public static class Simulator
         if (cost == 0 || st.TrainedPerfectionActive)
             return 0;
         if (st.WasteNot > 0)
-            cost = (cost + 1) / 2;
+            cost = Wasted(cost);
         if (st.Condition is Condition.Sturdy or Condition.Robust)
             cost = (cost + 1) / 2;
         return cost;
@@ -121,50 +127,32 @@ public static class Simulator
     /// <summary>技能成功时增加的进展（未按难度截断）。</summary>
     public static int ProgressGain(CraftSpec s, in CraftState st, CraftAction a)
     {
-        int efficiency = a switch
-        {
-            CraftAction.BasicSynthesis => s.Level >= 31 ? 120 : 100,
-            CraftAction.CarefulSynthesis => s.Level >= 82 ? 180 : 150,
-            CraftAction.RapidSynthesis => s.Level >= 63 ? 500 : 250,
-            CraftAction.Groundwork => (s.Level >= 86 ? 360 : 300) / (st.Durability >= DurabilityCost(st, a) ? 1 : 2),
-            CraftAction.IntensiveSynthesis => 400,
-            CraftAction.PrudentSynthesis => 180,
-            CraftAction.MuscleMemory => 300,
-            CraftAction.DelicateSynthesis => s.Level >= 94 ? 150 : 100,
-            _ => 0,
-        };
+        var efficiency = ActionInfo.ProgressAt(s.Level, a);
         if (efficiency == 0)
             return 0;
+        if (a == CraftAction.Groundwork && st.Durability < DurabilityCost(st, a))
+            efficiency /= 2;
         // 全程整数，最后才向下取整。增益相加，制作状态相乘。
-        var buff = 2 + (st.MuscleMemory > 0 ? 2 : 0) + (st.Veneration > 0 ? 1 : 0);
+        var buff = 100 + (st.MuscleMemory > 0 ? MusclePercent : 0) + (st.Veneration > 0 ? VenerationPercent : 0);
         var condition = st.Condition == Condition.Malleable ? 3 : 2;
-        return (int)((long)s.BaseProgress * efficiency * buff * condition / 400);
+        return (int)((long)s.BaseProgress * efficiency * buff * condition / 20000);
     }
 
     /// <summary>技能成功时增加的品质（未按上限截断）。</summary>
     public static int QualityGain(CraftSpec s, in CraftState st, CraftAction a)
     {
-        int efficiency = a switch
-        {
-            CraftAction.BasicTouch or CraftAction.HastyTouch or CraftAction.PrudentTouch or CraftAction.TrainedFinesse
-                or CraftAction.RefinedTouch or CraftAction.DelicateSynthesis => 100,
-            CraftAction.StandardTouch => 125,
-            CraftAction.AdvancedTouch or CraftAction.DaringTouch or CraftAction.PreciseTouch => 150,
-            CraftAction.PreparatoryTouch => 200,
-            CraftAction.Reflect => 300,
-            CraftAction.ByregotsBlessing => 100 + 20 * st.InnerQuiet,
-            CraftAction.TrainedEye => -1,
-            _ => 0,
-        };
+        var efficiency = ActionInfo.QualityAt(s.Level, a);
         if (efficiency == 0)
             return 0;
-        if (efficiency < 0)
+        if (efficiency == ActionInfo.Full)
             return s.MaxQuality;
+        if (a == CraftAction.ByregotsBlessing)
+            efficiency = Math.Min(BlessingMost, efficiency + PerQuiet * st.InnerQuiet);
 
         // 按单精度、固定顺序计算，不要改成整数或双精度，也不要调换顺序：结果会在整数边界差 1。游戏内的例子，都是坯料加工：
         // 基础 430、内静 3、改革，得 1676，精确值是 1677（Artisan 作者核对）；
         // 基础 300、内静 3、阔步加改革、高品质，得 2925；球色放在内静后面乘会得 2924（issue #5）。
-        var buff = 1f + (st.GreatStrides > 0 ? 1f : 0f) + (st.Innovation > 0 ? 0.5f : 0f);
+        var buff = 1f + (st.GreatStrides > 0 ? StridesPercent / 100f : 0f) + (st.Innovation > 0 ? InnovationPercent / 100f : 0f);
         var innerQuiet = 1f + st.InnerQuiet / 10f;
         var condition = st.Condition switch
         {
@@ -252,7 +240,7 @@ public static class Simulator
         {
             n.Step++;
             if (st.Manipulation > 0 && a != CraftAction.Manipulation)
-                n.Durability = (short)Math.Min(s.MaxDurability, n.Durability + 5);
+                n.Durability = (short)Math.Min(s.MaxDurability, n.Durability + ManipulationRestore);
             Tick(ref n.WasteNot); Tick(ref n.Manipulation); Tick(ref n.GreatStrides); Tick(ref n.Innovation); Tick(ref n.Veneration);
             Tick(ref n.MuscleMemory); Tick(ref n.FinalAppraisal); Tick(ref n.SteadyHand); Tick(ref n.Expedience);
         }
@@ -261,26 +249,25 @@ public static class Simulator
 
         // 新效果
         var extra = st.Condition == Condition.Primed ? 2 : 0;
+        var turns = ActionInfo.TurnsAt(s.Level, a);
         switch (a)
         {
-            case CraftAction.WasteNot: n.WasteNot = (byte)(4 + extra); break;
-            case CraftAction.WasteNot2: n.WasteNot = (byte)(8 + extra); break;
-            case CraftAction.Manipulation: n.Manipulation = (byte)(8 + extra); break;
-            case CraftAction.GreatStrides: n.GreatStrides = (byte)(3 + extra); break;
-            case CraftAction.Innovation: n.Innovation = (byte)(4 + extra); break;
-            case CraftAction.Veneration: n.Veneration = (byte)(4 + extra); break;
-            case CraftAction.MuscleMemory: n.MuscleMemory = (byte)(5 + extra); break;
-            case CraftAction.FinalAppraisal: n.FinalAppraisal = (byte)(5 + extra); break;
-            case CraftAction.QuickInnovation: n.Innovation = (byte)(1 + extra); n.QuickInnovationLeft--; break;
+            case CraftAction.WasteNot or CraftAction.WasteNot2: n.WasteNot = (byte)(turns + extra); break;
+            case CraftAction.Manipulation: n.Manipulation = (byte)(turns + extra); break;
+            case CraftAction.GreatStrides: n.GreatStrides = (byte)(turns + extra); break;
+            case CraftAction.Innovation: n.Innovation = (byte)(turns + extra); break;
+            case CraftAction.Veneration: n.Veneration = (byte)(turns + extra); break;
+            case CraftAction.MuscleMemory: n.MuscleMemory = (byte)(turns + extra); break;
+            case CraftAction.FinalAppraisal: n.FinalAppraisal = (byte)(turns + extra); break;
+            case CraftAction.QuickInnovation: n.Innovation = (byte)(turns + extra); n.QuickInnovationLeft--; break;
             case CraftAction.HeartAndSoul: n.HeartAndSoulActive = true; n.HeartAndSoulReady = false; break;
             case CraftAction.CarefulObservation: n.CarefulObservationLeft--; break;
             case CraftAction.TrainedPerfection: n.TrainedPerfectionActive = true; n.TrainedPerfectionReady = false; break;
-            case CraftAction.SteadyHand: n.SteadyHand = (byte)(3 + (s.Rules.PrimedExtendsSteadyHand ? extra : 0)); n.SteadyHandLeft--; break;
-            case CraftAction.MastersMend: n.Durability = (short)Math.Min(s.MaxDurability, n.Durability + 30); break;
-            case CraftAction.ImmaculateMend: n.Durability = (short)s.MaxDurability; break;
-            case CraftAction.TricksOfTheTrade: n.CP = (short)Math.Min(s.MaxCP, n.CP + 20); break;
-            // 良机状态下再用仓促不会刷新良机（raphael-rs #357 的游戏内测试）
-            case CraftAction.HastyTouch when success && s.Level >= 96 && st.Expedience == 0: n.Expedience = 1; break;
+            case CraftAction.SteadyHand: n.SteadyHand = (byte)(turns + (s.Rules.PrimedExtendsSteadyHand ? extra : 0)); n.SteadyHandLeft--; break;
+            case CraftAction.MastersMend or CraftAction.ImmaculateMend: n.Durability = (short)Math.Min(s.MaxDurability, n.Durability + info.RestoreDurability); break;
+            case CraftAction.TricksOfTheTrade: n.CP = (short)Math.Min(s.MaxCP, n.CP + info.RestoreCP); break;
+            // 良机状态下再用仓促不会刷新良机（raphael-rs #357 的游戏内测试）；低等级时没有这个效果，turns 是 0
+            case CraftAction.HastyTouch when success && st.Expedience == 0: n.Expedience = turns; break;
         }
 
         n.MaterialMiracleMs = Math.Max(0, st.MaterialMiracleMs - DurationMs(a));
@@ -301,12 +288,8 @@ public static class Simulator
     {
         if (a == CraftAction.ByregotsBlessing || s.Level < 11)
             return 0;
-        var gain = a switch
-        {
-            CraftAction.PreparatoryTouch or CraftAction.PreciseTouch or CraftAction.Reflect => 2,
-            CraftAction.RefinedTouch when st.Combo == Combo.BasicTouch => 2,
-            _ => 1,
-        };
+        ref readonly var info = ref ActionInfo.Of(a);
+        var gain = 1 + info.InnerQuiet + (st.Combo == Combo.BasicTouch ? info.ComboInnerQuiet : 0);
         return Math.Min(MaxInnerQuiet, st.InnerQuiet + gain);
     }
 

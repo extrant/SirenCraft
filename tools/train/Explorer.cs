@@ -18,7 +18,7 @@ public sealed class Explorer(Curriculum curriculum)
     /// <summary>有多少局会出两题、只练胜负更难料的那题：稳赢和必输的局学不到多少</summary>
     public double Contested = 0.6;
     /// <summary>不禁技能、从头开始的局：各技能用到过的局数，下标 0 是总局数</summary>
-    public readonly long[] Used = new long[ActionInfo.All.Length + 1];
+    public readonly long[] Used = new long[ActionInfo.Count + 1];
 
     public (List<Sample> Samples, int Games) Generate(Planner planner, int samples, ulong seed)
     {

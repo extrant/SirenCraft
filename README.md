@@ -75,6 +75,8 @@ python -X utf8 -I tools/update_gl.py --check      # 只看有哪些变化
 python -X utf8 -I tools/update_gl.py --keep-net   # 更新 data/ 并重新编译，不补练
 ```
 
+国际服从英文技能说明按等级提取效果，写入 `data/action_effects.tsv`。如果技能有变化，更新会暂停。核对差异并修正相关规则后，加 `--skills-checked` 重跑，仍需通过自检。技能数值和等级上限会编入程序，手动改表后需要重新编译。可用 `python -B -X utf8 -I tools/check_effects.py` 单独检查英文解析和更新保护逻辑。
+
 找不到游戏就加 `--game "游戏安装目录"`。物品和技能按编号沿用已有的中文名。表结构和 `tools/LocalExport/layout.json` 对不上时会停下来，要先核对列的位置。
 
 插件界面有简中、繁中、英语、日语和韩语，默认简中，在设置第一行切换，也可以用 `/sirencraft lang en`（`zh-cn`、`zh-tw`、`ja`、`ko`）。英语和日语的物品、技能名从客户端读，繁中和韩语的来自 [ffxiv-datamining-tc](https://github.com/thewakingsands/ffxiv-datamining-tc) 和 [ffxiv-datamining-ko](https://github.com/Ra-Workspace/ffxiv-datamining-ko)，繁中缺的约 490 条由简中转换。译文在 `plugin/SirenCraft.Plugin/Locale`，改完用 `python -X utf8 -I tools/check_locale.py` 检查。

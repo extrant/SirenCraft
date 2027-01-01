@@ -66,7 +66,7 @@ static void Help() => Console.WriteLine("""
     人物参数:
       --preset high                 内置配装，默认 high，自带推荐食药
       --stats 5811/5461/649         自定三维（不含食药和专家），不带食药
-      --level 100  --specialist     等级、专家身份
+      --level 90  --specialist      等级（默认满级）、专家身份
       --food 名称|无  --potion 名称|无   例: --food "椒麻鳗鱼 HQ"
       --enhanced 1|0                主手的高品质 1.75 倍，默认随配装
       --hq all|1,0,2                使用的 HQ 素材
@@ -76,7 +76,7 @@ static void Help() => Console.WriteLine("""
 
 static string Line(GameData data, Recipe r)
 {
-    var lv = data.LevelRow(r, 100);
+    var lv = data.LevelRow(r, Resources.TopLevel);
     return $"{r.Id} {r.Name} [{r.Kind}] {r.JobName} {lv.Level}级{new string('★', lv.Stars)} 难度{lv.Difficulty * r.DifficultyFactor / 100} 品质{(long)lv.Quality * r.QualityFactor / 100} 耐久{lv.Durability * r.DurabilityFactor / 100}";
 }
 
@@ -255,10 +255,10 @@ sealed record Setup(GameData Data, Recipe Recipe, Crafter Crafter, CraftSpec Spe
         Consumable? Pick(string key, Consumable? own) => o[key] switch { null => own, "无" or "none" => null, var v => data.FindConsumable(v, key == "potion") };
         c = c with
         {
-            Level = int.Parse(o["level"] ?? "100"), Specialist = o["specialist"] != null, Food = Pick("food", c.Food), Potion = Pick("potion", c.Potion),
+            Level = int.Parse(o["level"] ?? Resources.TopLevel.ToString()), Specialist = o["specialist"] != null, Food = Pick("food", c.Food), Potion = Pick("potion", c.Potion),
             EnhancedGood = o["enhanced"] is { } e ? e == "1" : c.EnhancedGood,
         };
-        if (c.Level is < 1 or > 100) throw new ArgumentException("等级应在 1 到 100 之间");
+        if (c.Level < 1 || c.Level > Resources.TopLevel) throw new ArgumentException($"等级应在 1 到 {Resources.TopLevel} 之间");
         var hq = o["hq"] switch { null => null, "all" => recipe.Ingredients.Select(i => i.Amount).ToArray(), var v => v.Split(',').Select(int.Parse).ToArray() };
         return new(data, recipe, c, CraftFactory.Create(data, recipe, c, hq), source);
     }

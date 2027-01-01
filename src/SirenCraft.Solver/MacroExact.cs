@@ -61,7 +61,7 @@ public sealed class MacroExact(CraftSpec s, CraftState start, bool black, MacroB
             case CraftAction.QuickInnovation when st.Quick == 0:
                 return false;
         }
-        int cost = a.Durability == 0 || st.PerfectActive ? 0 : st.WasteNot > 0 ? (a.Durability + 1) / 2 : a.Durability;
+        int cost = a.Durability == 0 || st.PerfectActive ? 0 : st.WasteNot > 0 ? Simulator.Wasted(a.Durability) : a.Durability;
         to.Shape = a.To;
         to.CP -= a.CP;
         to.Durability = (short)Math.Max(0, st.Durability - cost);
@@ -76,19 +76,17 @@ public sealed class MacroExact(CraftSpec s, CraftState start, bool black, MacroB
         if (to.Progress >= s.MaxProgress || to.Durability <= 0) return true;
         if (!a.Free)
         {
-            if (st.Manipulation > 0 && a.Action != CraftAction.Manipulation) to.Durability = (short)Math.Min(s.MaxDurability, to.Durability + 5);
+            if (st.Manipulation > 0 && a.Action != CraftAction.Manipulation) to.Durability = (short)Math.Min(s.MaxDurability, to.Durability + ActionInfo.Of(CraftAction.Manipulation).RestoreDurability);
             if (to.WasteNot > 0) to.WasteNot--;
             if (to.Manipulation > 0) to.Manipulation--;
             if (to.Muscle > 0) to.Muscle--;
         }
         switch (a.Action)
         {
-            case CraftAction.WasteNot: to.WasteNot = 4; break;
-            case CraftAction.WasteNot2: to.WasteNot = 8; break;
-            case CraftAction.Manipulation: to.Manipulation = 8; break;
-            case CraftAction.MuscleMemory: to.Muscle = 5; break;
-            case CraftAction.MastersMend: to.Durability = (short)Math.Min(s.MaxDurability, to.Durability + 30); break;
-            case CraftAction.ImmaculateMend: to.Durability = (short)s.MaxDurability; break;
+            case CraftAction.WasteNot or CraftAction.WasteNot2: to.WasteNot = ActionInfo.TurnsAt(s.Level, a.Action); break;
+            case CraftAction.Manipulation: to.Manipulation = ActionInfo.TurnsAt(s.Level, a.Action); break;
+            case CraftAction.MuscleMemory: to.Muscle = ActionInfo.TurnsAt(s.Level, a.Action); break;
+            case CraftAction.MastersMend or CraftAction.ImmaculateMend: to.Durability = (short)Math.Min(s.MaxDurability, to.Durability + ActionInfo.Of(a.Action).RestoreDurability); break;
             case CraftAction.TrainedPerfection: to.PerfectReady = false; to.PerfectActive = true; break;
             case CraftAction.HeartAndSoul: to.HeartReady = false; to.HeartActive = true; break;
             case CraftAction.QuickInnovation: to.Quick--; break;

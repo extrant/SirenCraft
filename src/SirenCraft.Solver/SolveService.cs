@@ -25,7 +25,7 @@ public sealed record SolveRequest
     public int Craftsmanship { get; init; }
     public int Control { get; init; }
     public int Cp { get; init; }
-    public int Level { get; init; } = 100;
+    public int Level { get; init; } = Resources.TopLevel;
     public bool Specialist { get; init; }
     public bool Manipulation { get; init; } = true;
     public bool EnhancedGood { get; init; }
@@ -157,8 +157,8 @@ public sealed class SolveService(GameData data, Planner planner)
     /// <summary>专家在这个等级，一次制作最多能用掉几张能工巧匠图纸。</summary>
     public static int MostDelineations(int level)
     {
-        int If(CraftAction a, int times) => level >= ActionInfo.Of(a).Level ? times : 0;
-        return If(CraftAction.CarefulObservation, 3) + If(CraftAction.HeartAndSoul, 1) + If(CraftAction.QuickInnovation, 1);
+        int If(CraftAction a) => level >= ActionInfo.Of(a).Level ? ActionInfo.Of(a).Uses : 0;
+        return If(CraftAction.CarefulObservation) + If(CraftAction.HeartAndSoul) + If(CraftAction.QuickInnovation);
     }
 
     public bool CanSolve(int recipe) => Data.Recipes.ContainsKey(recipe);

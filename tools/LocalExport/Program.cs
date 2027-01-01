@@ -20,7 +20,13 @@ foreach (var name in args.Skip(japanese ? 2 : 1))
         var cells = new string?[sheet.Columns.Count + 1];
         cells[0] = id.ToString();
         for (int i = 0; i < sheet.Columns.Count; i++)
-            cells[i + 1] = read(i).ToString();
+        {
+            var value = read(i);
+            // ToString drops conditional efficiencies and trait upgrades.
+            cells[i + 1] = (name, i) is ("CraftAction", 1) or ("ActionTransient", 0)
+                ? ((Lumina.Text.ReadOnly.ReadOnlySeString)value).ToMacroString()
+                : value.ToString();
+        }
         Console.WriteLine(JsonSerializer.Serialize(cells));
     }
 

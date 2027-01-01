@@ -8,7 +8,7 @@ public sealed record GearSet(string Id, string Name, string Tier, Stats Stats, S
     /// <summary>主手说明写有“高品质状态时品质上升量是通常状态的 1.75 倍”</summary>
     public bool EnhancedGood => Pieces.Any(p => p.Item.EnhancedGood);
 
-    /// <summary>穿这套装备的 100 级人物，默认带推荐食药。</summary>
+    /// <summary>穿这套装备的满级人物，默认带推荐食药。</summary>
     public Crafter ToCrafter(bool buffs = true, bool specialist = false) => new()
     {
         Gear = Stats, EnhancedGood = EnhancedGood, Specialist = specialist, Food = buffs ? Food : null, Potion = buffs ? Potion : null,
@@ -82,7 +82,7 @@ public sealed record Crafter
     public static readonly Stats SpecialistBonus = new(20, 20, 15);
 
     public required Stats Gear { get; init; }
-    public int Level { get; init; } = 100;
+    public int Level { get; init; } = Resources.TopLevel;
     public bool Specialist { get; init; }
     public bool ManipulationUnlocked { get; init; } = true;
     public Consumable? Food { get; init; }

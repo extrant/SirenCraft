@@ -48,17 +48,28 @@ public static class Encoder
     private static readonly Scale Quality, Progress, Durability, CP, Miracle, MaxDurability;
     private static readonly int InnerQuiet, StridesInnovation, WasteNot, Manipulation, Veneration, MuscleMemory, FinalAppraisal, Expedience, Perfection, Combos,
         NextSturdy, NextGood, NextPoor, NextNormal, Observations, Heart, Quick, Finishers, MiracleLeft, SteadyLeft, SteadyHand, Odds, StrongGood, Unlocks, Bans;
-    /// <summary>技能解锁或效率提高的等级，取自技能表；人物等级每过一个就多点亮一格。</summary>
-    private static readonly int[] UnlockLevels = [.. ActionInfo.All.ToArray().Select(a => (int)a.Level).Concat([31, 63, 82, 86, 94]).Where(l => l > 1).Distinct().Order()];
-    /// <summary>这一级学会的技能全都设成了不用：当作还没学会，网络才不会指望它们。</summary>
-    private static bool Gone(CraftSpec s, int level)
+    /// <summary>
+    /// 定下网络输入时各技能几级学会，按 <see cref="CraftAction"/> 排。这是网络文件的格式，不跟着数据改：游戏里改了等级，换的只是哪一格什么时候点亮。
+    /// 新技能往后加，等级比这里都高时格子加在末尾，旧网络可以接着练。
+    /// </summary>
+    private static readonly byte[] LearnedAt = [0, 1, 62, 9, 72, 78, 88, 54, 5, 18, 68, 9, 96, 71, 53, 66, 90, 92, 69, 50, 80, 76, 15, 26, 21, 15, 47, 65, 7, 98, 13, 13, 42, 100, 55, 86, 96, 0, 0];
+    /// <summary>等级那一块每格对应的等级：学会技能的，加上几个只提高效率的</summary>
+    private static readonly int[] UnlockLevels = [.. LearnedAt.Select(l => (int)l).Concat([31, 63, 82, 86, 94]).Where(l => l > 1).Distinct().Order()];
+    private static readonly CraftAction[][] UnlockSkills = [.. UnlockLevels.Select(l => Enumerable.Range(1, LearnedAt.Length - 1).Where(a => LearnedAt[a] == l).Select(a => (CraftAction)a).ToArray())];
+    /// <summary>这一格的技能有没有能指望的：还没学会、没做掌握的任务、全都设成了不用、游戏里已经没有了，都不点亮。</summary>
+    private static bool Unlocked(CraftSpec s, int slot)
     {
-        var any = false;
-        foreach (ref readonly var a in ActionInfo.All)
-            if (a.Level == level) { if (!s.IsBanned(a.Action)) return false; any = true; }
-        return any;
+        if (UnlockSkills[slot] is not { Length: > 0 } skills) return s.Level >= UnlockLevels[slot];
+        foreach (var a in skills)
+            if (s.Level >= ActionInfo.Of(a).Level && !s.IsBanned(a) && (a != CraftAction.Manipulation || s.ManipulationUnlocked)) return true;
+        return false;
     }
-    private static readonly int ManipulationLevel = ActionInfo.Of(CraftAction.Manipulation).Level;
+    // 增益比定下网络输入时更久：网络没有对应的格子，按最久的那格估，重新训练前先这样用
+    private const int MostStrides = 5, MostInnovation = 6, MostWasteNot = 10, MostManipulation = 10, MostVeneration = 6, MostMuscle = 7;
+    private static readonly bool Longer = ActionInfo.TurnsOf(CraftAction.GreatStrides) + 2 > MostStrides || ActionInfo.TurnsOf(CraftAction.Innovation) + 2 > MostInnovation || ActionInfo.TurnsOf(CraftAction.WasteNot2) + 2 > MostWasteNot
+        || ActionInfo.TurnsOf(CraftAction.Manipulation) + 2 > MostManipulation || ActionInfo.TurnsOf(CraftAction.Veneration) + 2 > MostVeneration || ActionInfo.TurnsOf(CraftAction.MuscleMemory) + 2 > MostMuscle
+        || ActionInfo.Of(CraftAction.CarefulObservation).Uses > 3;
+    private static byte Cut(byte v, int most) => (byte)Math.Min(v, most);
     private const int MaxCharges = 4;
     private const float OddsScale = 4;
     public static readonly int Size;
@@ -77,12 +88,12 @@ public static class Encoder
         CP = Line("制作力", 0.25f, (120, 8), (400, 20), (840, 40));
         Miracle = Line("奇迹之材剩余", 1, (36, 4));
         MaxDurability = Line("最大耐久", 1, (80, 10));
-        InnerQuiet = Block("内静", 11); StridesInnovation = Block("阔步×改革", 6 * 7); WasteNot = Block("俭约", 11); Manipulation = Block("掌握", 11); Veneration = Block("崇敬", 7);
-        MuscleMemory = Block("坚信", 8); FinalAppraisal = Block("最终确认", 2); Expedience = Block("良机", 1); Perfection = Block("绝技", 2); Combos = Block("连击", 4);
+        InnerQuiet = Block("内静", 11); StridesInnovation = Block("阔步×改革", (MostStrides + 1) * (MostInnovation + 1)); WasteNot = Block("俭约", MostWasteNot + 1); Manipulation = Block("掌握", MostManipulation + 1); Veneration = Block("崇敬", MostVeneration + 1);
+        MuscleMemory = Block("坚信", MostMuscle + 1); FinalAppraisal = Block("最终确认", 2); Expedience = Block("良机", 1); Perfection = Block("绝技", 2); Combos = Block("连击", 4);
         NextSturdy = Block("下一球色结实", 1); NextGood = Block("下一球色高品质", 1); NextPoor = Block("下一球色低品质", 1); NextNormal = Block("下一球色通常", 1); Observations = Block("设计变动", 4); Heart = Block("专心致志", 2); Quick = Block("快速改革", 1);
         Finishers = Block("一下做完", 3); MiracleLeft = Block("奇迹之材次数", MaxCharges + 1); SteadyLeft = Block("宇宙稳手次数", MaxCharges + 1); SteadyHand = Block("宇宙稳手", 6);
         Odds = Block("球色概率", 11); StrongGood = Block("高品质加强", 1); Unlocks = Block("等级", UnlockLevels.Length);
-        Bans = Block("禁用技能", ActionInfo.All.Length);
+        Bans = Block("禁用技能", ActionInfo.Count);
         Layout = [.. layout];
         Size = n;
     }
@@ -95,17 +106,13 @@ public static class Encoder
         for (var c = 0; c < s.ConditionOdds.Length; c++)
             if (s.ConditionOdds[c] > 0) { index[n] = Odds + c; weight[n++] = (float)s.ConditionOdds[c] * OddsScale; }
         if (s.GoodMultiplier > 1.6f) { index[n] = StrongGood; weight[n++] = 1; }
-        for (var i = 0; i < UnlockLevels.Length && s.Level >= UnlockLevels[i]; i++)
-        {
-            // 掌握要做任务才能学会，没学就不点亮它那一格
-            if (UnlockLevels[i] == ManipulationLevel && (!s.ManipulationUnlocked || s.IsBanned(CraftAction.Manipulation))) continue;
-            if (s.Banned != 0 && Gone(s, UnlockLevels[i])) continue;
-            index[n] = Unlocks + i; weight[n++] = 1;
-        }
-        // 掌握已经由等级那一块表示：不用和没学会是一回事。本来就没有的技能，禁不禁都一样，不点亮
-        if (s.Banned != 0)
-            foreach (ref readonly var a in ActionInfo.All)
-                if (s.IsBanned(a.Action) && a.Action != CraftAction.Manipulation && s.Knows(a.Action)) { index[n] = Bans + (int)a.Action - 1; weight[n++] = 1; }
+        for (var i = 0; i < UnlockLevels.Length; i++)
+            if (Unlocked(s, i)) { index[n] = Unlocks + i; weight[n++] = 1; }
+        // 掌握已经由等级那一块表示：不用和没学会是一回事。本来就没有的技能，禁不禁都一样，不点亮。
+        // 游戏里删掉的技能，对网络来说就是到了等级却不许用
+        if ((s.Banned | ActionInfo.Missing) != 0)
+            for (var a = (CraftAction)1; (int)a <= ActionInfo.Count; a++)
+                if (s.IsBanned(a) && a != CraftAction.Manipulation && s.Knows(a, ActionInfo.Of(a).Exists ? ActionInfo.Of(a).Level : LearnedAt[(int)a])) { index[n] = Bans + (int)a - 1; weight[n++] = 1; }
         return n;
     }
 
@@ -113,6 +120,13 @@ public static class Encoder
     /// <paramref name="a"/> 的 Condition 是"下一球色怎么来"的记号，见 <see cref="Planner.After"/>。返回激活个数。
     /// </summary>
     public static int Encode(CraftSpec s, in CraftState a, Span<int> index, Span<float> weight)
+        => !Longer ? EncodeFitting(s, a, index, weight) : EncodeFitting(s, a with
+        {
+            GreatStrides = Cut(a.GreatStrides, MostStrides), Innovation = Cut(a.Innovation, MostInnovation), WasteNot = Cut(a.WasteNot, MostWasteNot), Manipulation = Cut(a.Manipulation, MostManipulation),
+            Veneration = Cut(a.Veneration, MostVeneration), MuscleMemory = Cut(a.MuscleMemory, MostMuscle), CarefulObservationLeft = Cut(a.CarefulObservationLeft, 3),
+        }, index, weight);
+
+    private static int EncodeFitting(CraftSpec s, in CraftState a, Span<int> index, Span<float> weight)
     {
         var n = 0;
         var left = s.MaxProgress - a.Progress;
@@ -123,7 +137,7 @@ public static class Encoder
 
         void On(int i, Span<int> index, Span<float> weight) { index[n] = i; weight[n++] = 1; }
         On(InnerQuiet + a.InnerQuiet, index, weight);
-        On(StridesInnovation + a.GreatStrides * 7 + a.Innovation, index, weight);
+        On(StridesInnovation + a.GreatStrides * (MostInnovation + 1) + a.Innovation, index, weight);
         On(WasteNot + a.WasteNot, index, weight);
         On(Manipulation + a.Manipulation, index, weight);
         On(Veneration + a.Veneration, index, weight);

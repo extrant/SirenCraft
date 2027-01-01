@@ -32,7 +32,7 @@ public sealed class Curriculum
     /// <summary>有多少局不许用某些技能</summary>
     public double BanShare = 0.3;
     /// <summary>各技能在多少比例的局里用得上，由训练时的对局统计；越常用的越常禁，因为少了它打法变得最多</summary>
-    public double[] Usage = [.. Enumerable.Repeat(0.5, ActionInfo.All.Length + 1)];
+    public double[] Usage = [.. Enumerable.Repeat(0.5, ActionInfo.Count + 1)];
     private const double RarelyUsed = 0.1;
     private readonly int _experts;
 

@@ -1,0 +1,45 @@
+id	name	level	progress	quality	durability	success	turns	seconds	percent	combo_cp	uses	restore_durability	restore_cp	inner_quiet	combo_inner_quiet	per_inner_quiet	max_efficiency	free	text
+100001	制作	1	100		10	100												0	Increases progress. / Efficiency: 100% / Success Rate: 100%
+100001	制作	31	120		10	100												0	Increases progress. / Efficiency: 120% / Success Rate: 100%
+100002	加工	5		100	10	100												0	Increases quality. / Efficiency: 100% / Success Rate: 100%
+100003	精修	7										30						0	Restores item durability by 30.
+100004	中级加工	18		125	10	100				18								0	Increases quality. / Efficiency: 125% / Success Rate: 100% / Combo Action: Basic Touch / Combo Bonus: CP cost reduced to 18
+100010	观察	13																0	Do nothing for one step.
+100128	集中加工	53		150	10	100								1				0	Increases quality. / Additional Effect: Increases Inner Quiet stack by one (up to 10) / Efficiency: 150% / Success Rate: 100% / Available only when material condition is Good or Excellent.
+100203	模范制作	62	150		10	100												0	Increases progress. / Efficiency: 150% / Success Rate: 100%
+100203	模范制作	82	180		10	100												0	Increases progress. / Efficiency: 180% / Success Rate: 100%
+100227	俭约加工	66		100	5	100												0	Increases quality at half the durability cost. / Efficiency: 100% / Success Rate: 100% / Unavailable when Waste Not or Waste Not II is active.
+100283	工匠的神速技巧	80		max		100												0	Increases quality by 100%. / Available only on the first step. Recipe level must be at least 10 levels below yours. / Cannot be used with expert crafting recipes.
+100299	坯料加工	71		200	20	100								1				0	Increases quality at greater cost to durability. / Additional Effect: Increases Inner Quiet stack by one (up to 10) / Efficiency: 200% / Success Rate: 100% / Durability Cost: 20
+100315	集中制作	78	400		10	100												0	Increases progress. / Efficiency: 400% / Success Rate: 100% / Available only when material condition is Good or Excellent.
+100323	精密制作	76	100	100	10	100												0	Increases both progress and quality. / Synthesis Action Efficiency: 100% / Touch Action Efficiency: 100% / Success Rate: 100%
+100323	精密制作	94	150	100	10	100												0	Increases both progress and quality. / Synthesis Action Efficiency: 150% / Touch Action Efficiency: 100% / Success Rate: 100%
+100339	比尔格的祝福	50		100	10	100										20	300	0	Increases quality. Inner Quiet effect ends upon use. / Efficiency: 100% plus 20% for each count of your Inner Quiet stack, up to a maximum of 300% / Success Rate: 100% / Requires at least one stack of Inner Quiet.
+100355	仓促	9		100	10	60												0	Increases quality and requires no CP. / Efficiency: 100% / Success Rate: 60%
+100355	仓促	96		100	10	60	1											0	Increases quality and requires no CP. / Efficiency: 100% / Success Rate: 60% / Additional Effect: Grants Expedience for 1 step
+100363	高速制作	9	250		10	50												0	Increases progress. / Efficiency: 250% / Success Rate: 50%
+100363	高速制作	63	500		10	50												0	Increases progress. / Efficiency: 500% / Success Rate: 50%
+100371	秘诀	13											20					0	Restores 20 CP. / Available only when material condition is Good or Excellent.
+100379	坚信	54	300		10	100	5		100									0	Increases progress. / Efficiency: 300% / Success Rate: 100% / Additional Effect: Efficiency of your next Synthesis action is increased by 100% / Available only on the first step. / Additional effect is active for five steps.
+100387	闲静	69		300	10	100								1				0	Increases quality. / Efficiency: 300% / Success Rate: 100% / Additional Effect: Increases Inner Quiet stack by one (up to 10) / Available only on the first step.
+100395	设计变动	55									3							1	Specialist Action / Do nothing for one step, preserving the status of any actions presently in effect. / A crafter's delineation is used upon execution. / Can only be used up to three times per synthesis. / This action does not increase step count.
+100403	坯料制作	72	300		20	100												0	Increases progress at greater cost to durability. Efficiency decreases by half when durability is below durability cost. / Efficiency: 300% / Success Rate: 100% / Durability Cost: 20
+100403	坯料制作	86	360		20	100												0	Increases progress at greater cost to durability. Efficiency decreases by half when durability is below durability cost. / Efficiency: 360% / Success Rate: 100% / Durability Cost: 20
+100411	上级加工	68		150	10	100				18								0	Increases quality. / Efficiency: 150% / Success Rate: 100% / Combo Action: Standard Touch or Observe / Combo Bonus: CP cost reduced to 18
+100419	专心致志	86									1							1	Specialist Action / Allows the execution of Precise Touch, Intensive Synthesis, or Tricks of the Trade regardless of material condition. / Effect ends if the aforementioned actions are executed when material condition is not Good or Excellent. / A crafter's delineation is used upon execution. / Can only be used once per synthesis. / This action does not increase step count.
+100427	俭约制作	88	180		5	100												0	Increases progress at half the durability cost. / Efficiency: 180% / Success Rate: 100% / Unavailable when Waste Not or Waste Not II is active.
+100435	工匠的神技	90		100	0	100												0	Increases quality at no cost to durability. / Efficiency: 100% / Success Rate: 100% / Available only when Inner Quiet stack size is 10.
+100443	精炼加工	92		100	10	100									1			0	Increases quality. / Efficiency: 100% / Success Rate: 100% / Combo Action: Basic Touch / Combo Bonus: Increases Inner Quiet stack by one (up to 10)
+100451	冒进	96		150	10	60												0	Increases quality and requires no CP. / Efficiency: 150% / Success Rate: 60% / Can only be executed while under the effect of Expedience. / ※This action cannot be assigned to a hotbar.
+100459	快速改革	96					1				1							1	Specialist Action / Grants Innovation for 1 turn. / Cannot be executed while under the effect of Innovation. / A crafter's delineation is used upon execution. / Can only be used once per synthesis. / This action does not increase step count.
+100467	巧夺天工	98										max						0	Restores all item durability.
+100475	工匠的绝技	100			0				100		1							0	Reduces durability loss of next action to 0. / Can only be used once per synthesis.
+260	阔步	21					3		100									0	Increases the efficiency of next Touch action by 100%. Effect active for three steps.
+4574	掌握	65					8					5						0	Restores 5 points of durability after each step for the next eight steps.
+4631	俭约	15					4		50									0	Reduces loss of durability by 50% for the next four steps.
+4639	长期俭约	47					8		50									0	Reduces loss of durability by 50% for the next eight steps.
+19004	改革	26					4		50									0	Increases efficiency of Touch actions by 50% for the next four steps.
+19012	最终确认	42					5											1	The next action that would complete item synthesis will instead leave one progress point remaining. / Effect active for five steps. / This action does not increase step count.
+19297	崇敬	15					4		50									0	Increases efficiency of Synthesis actions by 50% for the next four steps.
+41269	奇迹之材	1						45										0	Guarantees a Good, Sturdy, Centered, Pliant, Primed, or Malleable material condition each step. / Duration: 45s / Available only when crafting for cosmic exploration.
+46843	宇宙稳手	1					3											0	Guarantees action success for the next three steps. / Available only when crafting for cosmic exploration.

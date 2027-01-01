@@ -295,7 +295,7 @@ public sealed class Planner(ValueNet net)
 
             // 品质没到就做完等于失败，只留不会提前做完的制作
             void Synthesis(CraftAction a, ref Actions list) { if (mayFinish || st.FinalAppraisal > 0 && left > 1 || !Overshoots(a)) Add(a, ref list); }
-            if (mayFinish || cp < 7 || s.Level < ActionInfo.Of(CraftAction.CarefulSynthesis).Level) Add(CraftAction.BasicSynthesis, ref list);
+            if (mayFinish || cp < ActionInfo.Of(CraftAction.CarefulSynthesis).CP || s.Level < ActionInfo.Of(CraftAction.CarefulSynthesis).Level) Add(CraftAction.BasicSynthesis, ref list);
             else if (Overshoots(CraftAction.CarefulSynthesis) && !Overshoots(CraftAction.BasicSynthesis)) Add(CraftAction.BasicSynthesis, ref list);
             Synthesis(CraftAction.CarefulSynthesis, ref list);
             Synthesis(CraftAction.RapidSynthesis, ref list);
