@@ -81,6 +81,14 @@ public sealed class Advisor
 
     public CraftAction Decide(in CraftState st) => _planner.Search(Target(st), st, _depth).Action;
 
+    // 在保留图纸分配与实际目标的前提下，获取搜索的原始候选用于安全复核。
+    internal Choice Ranked(in CraftState state, int delineations, List<Choice> choices)
+    {
+        var x = Allot(state, Math.Max(0, delineations));
+        choices.Clear();
+        return _planner.Search(Target(x), x, _depth, seen: choices);
+    }
+
     private CraftSpec Target(in CraftState st)
         => _goals.Length == 1 ? _goals[0].Spec
             : _all == null ? GoalFor(st).Goal

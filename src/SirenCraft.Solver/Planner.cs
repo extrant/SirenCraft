@@ -56,6 +56,19 @@ public sealed class Planner(ValueNet net)
     /// <summary>第二层往后，每层最多展开几个动作</summary>
     public int Inner { get; init; } = 2;
 
+    // 仅在旧高难收藏品的独立 Planner 中启用。此处只用于估值，实际动作仍须校验完工路线。
+    internal bool LegacyFinish { get; init; }
+    private static bool CanFinishNext(CraftSpec s, in CraftState after)
+    {
+        if (after.FinalAppraisal > 0) return false;
+        var st = after with { Condition = Condition.Normal };
+        int left = s.MaxProgress - st.Progress;
+        bool Enough(CraftAction action) => Simulator.Check(s, st, action) == ActionError.None
+            && Simulator.ProgressGain(s, st, action) >= left;
+        return Enough(CraftAction.BasicSynthesis) || Enough(CraftAction.CarefulSynthesis)
+            || Enough(CraftAction.Groundwork) || st.SteadyHand > 0 && Enough(CraftAction.RapidSynthesis);
+    }
+
     /// <summary>只差最后一下"制作"</summary>
     private Estimate Finish => new(_discount[(int)CraftAction.BasicSynthesis], ActionInfo.Of(CraftAction.BasicSynthesis).Seconds);
 
@@ -80,7 +93,7 @@ public sealed class Planner(ValueNet net)
         if (a.Progress >= s.MaxProgress) return new(a.Quality >= s.MinimumQuality ? 1 : 0, 0);
         if (a.Durability <= 0) return default;
         // 任何球色下一次"制作"就能做完
-        if (a.Quality >= s.MinimumQuality && (s.MaxProgress - a.Progress) * 100L <= s.BaseProgress * 100L) return Finish;
+        if (a.Quality >= s.MinimumQuality && (LegacyFinish ? CanFinishNext(s, a) : (s.MaxProgress - a.Progress) * 100L <= s.BaseProgress * 100L)) return Finish;
         // 估值只由网络、条件和局面决定（步数不参与），同一个局面在一次搜索里会出现好几遍，记下来就不用重算
         var k = default(Known);
         k.State = a with { Step = 0 };
